@@ -18,7 +18,7 @@ echo ""
 
 # Check if bats is installed
 if ! command -v bats &> /dev/null; then
-  echo -e "${RED}Error: bats is not installed${NC}"
+  echo -e "${RED}Error: bats is not installed${NC}" >&2
   echo ""
   echo "Install bats:"
   echo "  macOS:   brew install bats-core"

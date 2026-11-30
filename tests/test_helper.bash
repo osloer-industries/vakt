@@ -111,11 +111,8 @@ skip_if_missing() {
     skip "$cmd not installed"
   fi
 
-  # Special handling for docker: check daemon is responsive (with timeout)
-  if [[ "$cmd" == "docker" ]]; then
-    if ! timeout 5 docker info &>/dev/null; then
-      skip "docker daemon not running or not responsive"
-    fi
+  if [[ "$cmd" == "docker" ]] && ! timeout 5 docker info &>/dev/null; then
+    skip "docker daemon not running or not responsive"
   fi
 }
 

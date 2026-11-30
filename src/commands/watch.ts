@@ -33,14 +33,15 @@ function resolveProviderPaths(home: string): string[] {
   for (const provider of Object.values(providers)) {
     const rawPath = platformStringPath(provider.configPath, plat);
     if (!rawPath) continue;
-    const expanded = rawPath.replace(/^~/, home).replace(/\$HOME/g, home);
+    let expanded = rawPath.startsWith("~") ? `${home}${rawPath.slice(1)}` : rawPath;
+    expanded = expanded.replaceAll("$HOME", home);
     if (existsSync(expanded)) paths.push(expanded);
   }
   return paths;
 }
 
 function takeSnapshot(path: string, snapshotDir: string): void {
-  const snapName = path.replace(/\//g, "_");
+  const snapName = path.replaceAll("/", "_");
   mkdirSync(snapshotDir, { recursive: true });
   if (existsSync(path)) {
     copyFileSync(path, join(snapshotDir, snapName));
@@ -48,7 +49,7 @@ function takeSnapshot(path: string, snapshotDir: string): void {
 }
 
 function revertFile(path: string, snapshotDir: string): boolean {
-  const snapName = path.replace(/\//g, "_");
+  const snapName = path.replaceAll("/", "_");
   const snapshot = join(snapshotDir, snapName);
   if (existsSync(snapshot)) {
     copyFileSync(snapshot, path);

@@ -14,8 +14,8 @@ export class ProcessManager {
   private procs: Record<string, ReturnType<typeof Bun.spawn>> = {};
 
   constructor(
-    private mcpConfig: McpConfig,
-    private _agentConfig: AgentConfig | Record<string, never>
+    private readonly mcpConfig: McpConfig,
+    private readonly _agentConfig: AgentConfig | Record<string, never>
   ) {
     for (const name of Object.keys(mcpConfig)) {
       this.statuses[name] = { status: "stopped", restarts: 0 };

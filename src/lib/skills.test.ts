@@ -7,27 +7,15 @@ import { isSkillGlobal, isSkillClassified, isGitRepo, assertSafePath, fetchAndCh
 const tmp = "/tmp/vakt-skills-test";
 
 describe("isSkillGlobal", () => {
-  test("returns true for skill with global: true", () => {
+  test.each([
+    ["global: true\n", true],
+    ["global: false\n", false],
+    ["", true],
+  ] as const)("skill frontmatter %j yields global=%s", (globalLine, expected) => {
     mkdirSync(join(tmp, "my-skill"), { recursive: true });
     writeFileSync(join(tmp, "my-skill", "SKILL.md"),
-      "---\nname: my-skill\nglobal: true\n---\n\n# My Skill\n");
-    expect(isSkillGlobal(join(tmp, "my-skill"))).toBe(true);
-    rmSync(tmp, { recursive: true });
-  });
-
-  test("returns false for skill with global: false", () => {
-    mkdirSync(join(tmp, "my-skill"), { recursive: true });
-    writeFileSync(join(tmp, "my-skill", "SKILL.md"),
-      "---\nname: my-skill\nglobal: false\n---\n\n# My Skill\n");
-    expect(isSkillGlobal(join(tmp, "my-skill"))).toBe(false);
-    rmSync(tmp, { recursive: true });
-  });
-
-  test("returns true for skill with no global field (default)", () => {
-    mkdirSync(join(tmp, "my-skill"), { recursive: true });
-    writeFileSync(join(tmp, "my-skill", "SKILL.md"),
-      "---\nname: my-skill\n---\n\n# My Skill\n");
-    expect(isSkillGlobal(join(tmp, "my-skill"))).toBe(true);
+      `---\nname: my-skill\n${globalLine}---\n\n# My Skill\n`);
+    expect(isSkillGlobal(join(tmp, "my-skill"))).toBe(expected);
     rmSync(tmp, { recursive: true });
   });
 
@@ -101,24 +89,14 @@ describe("isSkillClassified", () => {
     rmSync(tmp, { recursive: true });
   });
 
-  test("returns false when SKILL.md has no global field", () => {
+  test.each([
+    ["", false],
+    ["global: true\n", true],
+    ["global: false\n", true],
+  ] as const)("global field %j classified=%s", (globalLine, expected) => {
     mkdirSync(join(tmp, "s"), { recursive: true });
-    writeFileSync(join(tmp, "s", "SKILL.md"), "---\nname: s\n---\n");
-    expect(isSkillClassified(join(tmp, "s"))).toBe(false);
-    rmSync(tmp, { recursive: true });
-  });
-
-  test("returns true when SKILL.md has global: true", () => {
-    mkdirSync(join(tmp, "s"), { recursive: true });
-    writeFileSync(join(tmp, "s", "SKILL.md"), "---\nname: s\nglobal: true\n---\n");
-    expect(isSkillClassified(join(tmp, "s"))).toBe(true);
-    rmSync(tmp, { recursive: true });
-  });
-
-  test("returns true when SKILL.md has global: false", () => {
-    mkdirSync(join(tmp, "s"), { recursive: true });
-    writeFileSync(join(tmp, "s", "SKILL.md"), "---\nname: s\nglobal: false\n---\n");
-    expect(isSkillClassified(join(tmp, "s"))).toBe(true);
+    writeFileSync(join(tmp, "s", "SKILL.md"), `---\nname: s\n${globalLine}---\n`);
+    expect(isSkillClassified(join(tmp, "s"))).toBe(expected);
     rmSync(tmp, { recursive: true });
   });
 });
@@ -156,32 +134,19 @@ describe("setSkillGlobal", () => {
     rmSync(dir, { recursive: true });
   });
 
-  test("updates existing global: true to false", () => {
+  test.each([
+    ["---\nname: test\nglobal: true\n---\n", false, "global: false"],
+    ["---\nname: test\n---\n\n# Body\n", true, "global: true"],
+    ["# Just a body\nNo frontmatter here\n", true, "global: true"],
+  ] as const)("setSkillGlobal updates existing content", (body, value, expectSnippet) => {
     const dir = mkdtempSync("/tmp/vakt-setglobal-test-");
-    writeFileSync(join(dir, "SKILL.md"), "---\nname: test\nglobal: true\n---\n");
-    setSkillGlobal(dir, false);
+    writeFileSync(join(dir, "SKILL.md"), body);
+    setSkillGlobal(dir, value);
     const content = readFileSync(join(dir, "SKILL.md"), "utf-8");
-    expect(content).toContain("global: false");
+    expect(content).toContain(expectSnippet);
     rmSync(dir, { recursive: true });
   });
 
-  test("injects global field when SKILL.md has frontmatter but no global field", () => {
-    const dir = mkdtempSync("/tmp/vakt-setglobal-test-");
-    writeFileSync(join(dir, "SKILL.md"), "---\nname: test\n---\n\n# Body\n");
-    setSkillGlobal(dir, true);
-    const content = readFileSync(join(dir, "SKILL.md"), "utf-8");
-    expect(content).toContain("global: true");
-    rmSync(dir, { recursive: true });
-  });
-
-  test("creates frontmatter when SKILL.md has no --- block", () => {
-    const dir = mkdtempSync("/tmp/vakt-setglobal-test-");
-    writeFileSync(join(dir, "SKILL.md"), "# Just a body\nNo frontmatter here\n");
-    setSkillGlobal(dir, true);
-    const content = readFileSync(join(dir, "SKILL.md"), "utf-8");
-    expect(content).toContain("global: true");
-    rmSync(dir, { recursive: true });
-  });
 });
 
 describe("pullSkill", () => {

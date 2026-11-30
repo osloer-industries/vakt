@@ -26,7 +26,7 @@ interface Violation {
 
 const TOOL_PATTERNS = KNOWN_TOOLS.map(t => ({
   name: t,
-  regex: new RegExp(`\\b${t}\\s*\\(`, "i"),
+  regex: new RegExp(String.raw`\b${t}\s*\(`, "i"),
 }));
 
 const OUTBOUND_NETWORK_PATTERNS = [
@@ -34,6 +34,14 @@ const OUTBOUND_NETWORK_PATTERNS = [
   /wget\s+/i,
   /fetch\s+/i,
 ];
+
+function extractCallArgs(line: string): string | undefined {
+  const open = line.indexOf("(");
+  if (open === -1) return undefined;
+  const close = line.indexOf(")", open + 1);
+  if (close === -1) return undefined;
+  return line.slice(open + 1, close);
+}
 
 function extractToolMentions(planText: string): ToolMention[] {
   const mentions: ToolMention[] = [];
@@ -51,8 +59,7 @@ function extractToolMentions(planText: string): ToolMention[] {
 
     for (const { name, regex } of TOOL_PATTERNS) {
       if (regex.test(line)) {
-        const argsMatch = /\(([^)]*)\)/.exec(line);
-        const args = argsMatch?.[1];
+        const args = extractCallArgs(line);
         mentions.push({
           step: stepNum || i + 1,
           tool: name,

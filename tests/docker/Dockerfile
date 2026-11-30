@@ -6,8 +6,7 @@ ARG BUN_SHA256=bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c
 
 # ── System dependencies ───────────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl ca-certificates gnupg2 pass bats jq git unzip \
-    nodejs npm \
+    bats ca-certificates curl git gnupg2 jq nodejs npm pass unzip \
     && rm -rf /var/lib/apt/lists/*
 
 # ── Bun (verified download via ADD — no install-script pipe) ──────────────────
