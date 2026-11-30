@@ -57,7 +57,7 @@ function parseInlineArray(value: string): string[] | null {
 function isValidKey(s: string): boolean {
   if (s.length === 0 || s.length > 64) return false;
   for (let j = 0; j < s.length; j++) {
-    const c = s.charCodeAt(j);
+    const c = s.codePointAt(j) ?? -1;
     const ok = (c >= 65 && c <= 90)   // A-Z
              || (c >= 97 && c <= 122)  // a-z
              || (c >= 48 && c <= 57)   // 0-9
@@ -162,7 +162,7 @@ function checkRmRfAbsolute(lo: string): string | null {
   if (!lo.includes("/")) return null;
   const rmAt = lo.indexOf("rm ");
   if (rmAt === -1) return null;
-  const pre = rmAt > 0 ? lo.charCodeAt(rmAt - 1) : 32;
+  const pre = rmAt > 0 ? (lo.codePointAt(rmAt - 1) ?? 32) : 32;
   const preIsLetter = (pre >= 97 && pre <= 122) || (pre >= 65 && pre <= 90);
   if (preIsLetter) return null;
   const look = lo.slice(rmAt + 3, rmAt + 27).trimStart();
@@ -173,7 +173,7 @@ function checkRmRfAbsolute(lo: string): string | null {
 function checkEvalExec(lo: string, line: string): string | null {
   const evalAt = lo.indexOf("eval");
   if (evalAt === -1) return null;
-  const pre = evalAt > 0 ? lo.charCodeAt(evalAt - 1) : 32;
+  const pre = evalAt > 0 ? (lo.codePointAt(evalAt - 1) ?? 32) : 32;
   const preIsWord = (pre >= 97 && pre <= 122) || (pre >= 48 && pre <= 57) || pre === 95;
   if (preIsWord) return null;
   let j = evalAt + 4;

@@ -65,7 +65,8 @@ function printSkills(skillsDir: string): void {
 
 async function printSecrets(): Promise<void> {
   const backend = getBackend();
-  console.log(`\n${bold("── Secrets ──────────────────────────────────────────")}  ${dim(`Backend: ${backend}`)}`);
+  const backendLabel = dim(`Backend: ${backend}`);
+  console.log(`\n${bold("── Secrets ──────────────────────────────────────────")}  ${backendLabel}`);
   const keys = await secretsList();
   if (keys.length === 0) {
     console.log(`  ${dim("No secrets stored.")}`);

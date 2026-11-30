@@ -276,7 +276,7 @@ describe("policy-hooks", () => {
 
       const config = JSON.parse(readFileSync(configPath, "utf-8"));
       expect(config.hooks).toBeDefined();
-      expect(config.hooks.length).toBe(1);
+      expect(config.hooks).toHaveLength(1);
       expect(config.hooks[0].name).toBe("vakt-policy");
       expect(config.hooks[0].events).toContain("UserPromptSubmit");
     });
@@ -297,7 +297,7 @@ describe("policy-hooks", () => {
       syncHookProvider("claude", mockPolicy, false);
 
       const config = JSON.parse(readFileSync(configPath, "utf-8"));
-      expect(config.hooks.length).toBe(2);
+      expect(config.hooks).toHaveLength(2);
       expect(config.hooks.some((h: { name: string }) => h.name === "vakt-policy")).toBe(true);
     });
 
