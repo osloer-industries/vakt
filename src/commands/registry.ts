@@ -114,7 +114,8 @@ export function registerRegistry(program: Command): void {
       console.log(bold("Available skills"));
       console.log("");
       for (const s of entries) {
-        console.log(`  ${bold(s.name)}  ${dim(`v${s.version ?? "?"}`)}  ${s.description ?? ""}`);
+        const versionLabel = dim(`v${s.version ?? "?"}`);
+        console.log(`  ${bold(s.name)}  ${versionLabel}  ${s.description ?? ""}`);
         if (s.tags?.length) console.log(`    ${dim("tags:")} ${s.tags.join(", ")}`);
       }
       console.log("");
@@ -144,7 +145,8 @@ export function registerRegistry(program: Command): void {
         console.log(bold(`Skills matching '${query}'`));
         console.log("");
         for (const s of results) {
-          console.log(`  ${bold(s.name)}  ${dim(`v${s.version ?? "?"}`)}  ${s.description ?? ""}`);
+          const versionLabel = dim(`v${s.version ?? "?"}`);
+        console.log(`  ${bold(s.name)}  ${versionLabel}  ${s.description ?? ""}`);
         }
       }
       console.log("");
