@@ -23,10 +23,13 @@ import {
 } from "../lib/resolver";
 import { ensureProviderAgentsMd } from "../lib/instructions";
 import { fetchRemotePolicy, fetchRemoteMcpConfig, mergeRemoteMcp } from "../lib/remote";
-import type { AgentConfig } from "../lib/schemas";
-import type { Provider, McpConfig } from "../lib/schemas";
-import { HookProviderIdSchema } from "../lib/schemas";
-import type { Policy } from "../lib/schemas";
+import {
+  HookProviderIdSchema,
+  type AgentConfig,
+  type McpConfig,
+  type Policy,
+  type Provider,
+} from "../lib/schemas";
 import {
   currentPlatformKey,
   isRecord,
@@ -84,7 +87,7 @@ const err = (s: string) => console.log(`  ${red("✗")}  ${s}`);
 function resolveCmd(cmd: string): string | null {
   // Use absolute paths for system lookup tools to avoid PATH-based resolution
   const lookup = process.platform === "win32"
-    ? "C:\\Windows\\System32\\where.exe"
+    ? String.raw`C:\Windows\System32\where.exe`
     : "/usr/bin/which";
   const result = spawnSync(lookup, [cmd], { encoding: "utf-8" }); // NOSONAR — uses absolute path for lookup command
   if (result.status !== 0) return null;
@@ -333,7 +336,8 @@ function syncInstructionsToProviders(
     const target = expandHome(platformPath);
     if (!target) continue;
 
-    console.log(`\n  ${bold(provider.displayName)}  ${dim(`(${target})`)}`);
+    const targetHint = dim(`(${target})`);
+    console.log(`\n  ${bold(provider.displayName)}  ${targetHint}`);
 
     if (dryRun) {
       info(`[dry-run] Would ${provider.instructions.method} ${source} → ${target}`);
@@ -381,7 +385,8 @@ function syncSkillsToProviders(
     const skillsTarget = expandHome(platformSkillsPath);
 
     if (!skillsTarget) continue;
-    console.log(`\n  ${bold(provider.displayName)}  ${dim(`(${skillsTarget})`)}`);
+    const skillsTargetHint = dim(`(${skillsTarget})`);
+    console.log(`\n  ${bold(provider.displayName)}  ${skillsTargetHint}`);
     const { linked, skipped, errors } = syncSkills(skillsSource, skillsTarget, dryRun, globalOnly);
     for (const s of linked) ok(`linked skill: ${s}`);
     for (const s of skipped) info(`skipped (exists): ${s}`);

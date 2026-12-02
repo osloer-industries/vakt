@@ -33,7 +33,7 @@ with no tool calls
 `;
     const mentions = extractToolMentions(planText);
 
-    expect(mentions.length).toBe(0);
+    expect(mentions).toHaveLength(0);
   });
 
   it("handles tools with arguments", () => {
@@ -43,7 +43,7 @@ Step 2: Bash("npm test")
 `;
     const mentions = extractToolMentions(planText);
 
-    expect(mentions.length).toBe(2);
+    expect(mentions).toHaveLength(2);
     expect(mentions[0]?.args).toBeDefined();
     expect(mentions[1]?.args).toBeDefined();
   });
@@ -167,10 +167,11 @@ function extractToolMentions(planText: string): Array<{ step: number; tool: stri
     }
 
     for (const tool of KNOWN_TOOLS) {
-      const regex = new RegExp(`\\b${tool}\\s*\\(`, "i");
+      const regex = new RegExp(String.raw`\b${tool}\s*\(`, "i");
       if (regex.test(line)) {
-        const argsMatch = /\(([^)]*)\)/.exec(line);
-        const args = argsMatch?.[1];
+        const open = line.indexOf("(");
+        const close = open === -1 ? -1 : line.indexOf(")", open + 1);
+        const args = close === -1 ? undefined : line.slice(open + 1, close);
         mentions.push({
           step: stepNum || i + 1,
           tool,

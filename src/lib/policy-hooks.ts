@@ -9,6 +9,16 @@ import { isRecord, parseJsonUnknown, readString } from "./type-guards";
 const VAKT_MARKER_START = "<!-- BEGIN_VAKT_MANAGED -->";
 const VAKT_MARKER_END = "<!-- END_VAKT_MANAGED -->";
 
+type HookProviderKind = "claude" | "gemini" | "codex" | "windsurf";
+
+function vaktManagedBlockRegex(opts?: { trailingNewline?: boolean }): RegExp {
+  const tail = opts?.trailingNewline ? String.raw`\n?` : "";
+  return new RegExp(
+    String.raw`${VAKT_MARKER_START}[\s\S]*?${VAKT_MARKER_END}${tail}`,
+    "g",
+  );
+}
+
 export interface HookResult {
   written: boolean;
   path: string;
@@ -75,10 +85,7 @@ function updateAgentsMd(agentsMdPath: string, policyContext: string, dryRun: boo
     content = readFileSync(agentsMdPath, "utf-8");
   }
   
-  const markerRegex = new RegExp(
-    `${VAKT_MARKER_START}[\\s\\S]*?${VAKT_MARKER_END}`,
-    "g"
-  );
+  const markerRegex = vaktManagedBlockRegex();
   
   const newBlock = `${VAKT_MARKER_START}\n${policyContext}\n${VAKT_MARKER_END}`;
   
@@ -198,10 +205,10 @@ export function syncMistralAgentsMd(policy: Policy | null, dryRun: boolean): Hoo
 interface HookScript {
   hookPath: string;
   hookConfigPath: string;
-  hookType: "claude" | "gemini" | "codex" | "windsurf";
+  hookType: HookProviderKind;
 }
 
-function getHookPaths(provider: "claude" | "gemini" | "codex" | "windsurf"): HookScript | null {
+function getHookPaths(provider: HookProviderKind): HookScript | null {
   switch (provider) {
     case "claude":
       return {
@@ -333,7 +340,7 @@ function removeHookConfig(configPath: string, hookName: string, dryRun: boolean)
 }
 
 export function syncHookProvider(
-  provider: "claude" | "gemini" | "codex" | "windsurf",
+  provider: HookProviderKind,
   policy: Policy | null,
   dryRun: boolean
 ): HookResult {
