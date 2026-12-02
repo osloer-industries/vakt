@@ -3,8 +3,6 @@ layout: default
 title: Documentation
 ---
 
-# Documentation
-
 Complete reference for installing, configuring, and using vakt.
 
 ## Quick Start

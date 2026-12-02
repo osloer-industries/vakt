@@ -1,6 +1,8 @@
 ---
 name: find-skills
-description: Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.
+description: Helps users discover and install agent skills when they ask questions like "how do I do X", "find a skill
+for X", "is there a skill that can...", or express interest in extending capabilities. This skill should be used when
+the user is looking for functionality that might exist as an installable skill.
 global: true
 allowed-tools: [Bash]
 ---
@@ -22,7 +24,8 @@ Use this skill when the user:
 
 ## Provider-Agnostic Skill Installation
 
-vakt manages skills in a single location (`~/.agents/skills/`) and syncs them to all AI coding tools (Claude Code, OpenCode, Gemini CLI, Codex, etc.).
+vakt manages skills in a single location (`~/.agents/skills/`) and syncs them to all AI coding tools (Claude Code,
+OpenCode, Gemini CLI, Codex, etc.).
 
 **Key commands:**
 
@@ -49,10 +52,10 @@ Search these skill registries:
 
 **Primary sources:**
 
-- https://skills.sh/ - Official skills registry browser
-- https://github.com/vercel-labs/agent-skills - Vercel's official skills
-- https://github.com/anthropics/claude-code-skills - Anthropic's skills
-- https://github.com/VoltAgent/awesome-agent-skills - Curated skill list
+- <https://skills.sh/> - Official skills registry browser
+- <https://github.com/vercel-labs/agent-skills> - Vercel's official skills
+- <https://github.com/anthropics/claude-code-skills> - Anthropic's skills
+- <https://github.com/VoltAgent/awesome-agent-skills> - Curated skill list
 
 **Search patterns:**
 
@@ -72,7 +75,7 @@ When you find relevant skills, present them with:
 
 Example response:
 
-```
+```text
 I found a skill that might help! The "react-best-practices" skill provides
 React and Next.js performance optimization guidelines from Vercel Engineering.
 
@@ -146,7 +149,7 @@ If no relevant skills exist:
 
 Example:
 
-```
+```text
 I searched for skills related to "xyz" but didn't find any matches.
 I can still help you with this task directly! Would you like me to proceed?
 
