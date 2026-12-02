@@ -1,19 +1,19 @@
 class Vakt < Formula
   desc "Secure MCP runtime — policy, audit, registry, multi-provider sync"
   homepage "https://github.com/tn819/vakt"
-  version "0.11.0"
+  version "0.11.3"
 
   on_macos do
     on_arm do
-      url "https://github.com/tn819/vakt/releases/download/v0.11.0/vakt-0.11.0-darwin-arm64.tar.gz"
-      sha256 "1c9e2c38c468a9cfe66fe85ce8e7fe03afff1ebe3a9d32ebf6bce6b3665fcf17"
+      url "https://github.com/tn819/vakt/releases/download/v0.11.3/vakt-0.11.3-darwin-arm64.tar.gz"
+      sha256 "4b76f6f0bd8dabc45e927c9d304582d909dddc335e10494ac0aaa73952597820"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/tn819/vakt/releases/download/v0.11.0/vakt-0.11.0-linux-x86_64.tar.gz"
-      sha256 "e6cecf9a895258a294ed488c3c053e4aa60c0e3c1719a00c80c9710acdbf65cb"
+      url "https://github.com/tn819/vakt/releases/download/v0.11.3/vakt-0.11.3-linux-x86_64.tar.gz"
+      sha256 "6ad0b3724e07f3b47714605b8b01add3a5dfb6c3bf9a3c8c299ddd4b86f6121b"
     end
   end
 
