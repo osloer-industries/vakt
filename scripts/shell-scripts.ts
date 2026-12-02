@@ -36,5 +36,5 @@ export function listShellScriptPaths(): string[] {
   const owned = [...paths].filter(
     (file) => !file.startsWith(".husky/_/") && !file.includes("/.husky/_/"),
   );
-  return owned.toSorted();
+  return owned.toSorted((a, b) => a.localeCompare(b));
 }
