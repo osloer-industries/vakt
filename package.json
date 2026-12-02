@@ -50,7 +50,7 @@
     "oxlint": "1.94.0",
     "oxlint-tsgolint": "7.0.2007",
     "semantic-release": "^26.0.1",
-    "typescript": "^7.0.2"
+    "typescript": "^6.0.3"
   },
   "repository": {
     "type": "git",
