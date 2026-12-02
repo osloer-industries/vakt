@@ -37,6 +37,6 @@ ciExecFile(BunBin, ["x", "eslint", "src/", "--ignore-pattern", "**/*.test.ts"], 
 
 runCountSuppressionsCli(import.meta.url, []);
 
-ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts"], {
+ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts"], {
   pathPrefix: toolPathPrefix,
 });
