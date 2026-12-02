@@ -12,6 +12,15 @@ const VALID_STATUSES    = ["proposed", "accepted", "deprecated", "superseded"];
 
 let errors = 0;
 
+function readFrontmatterScalar(block: string, key: string): string | undefined {
+  for (const line of block.split("\n")) {
+    if (line.startsWith(`${key}:`)) {
+      return line.slice(key.length + 1).trim();
+    }
+  }
+  return undefined;
+}
+
 function fail(file: string, msg: string): void {
   process.stderr.write(`  ✗  ${file}: ${msg}\n`);
   errors++;
@@ -41,8 +50,8 @@ for (const file of files) {
     fail(file, "empty YAML frontmatter block");
     continue;
   }
-  const status = fmText.match(/^status:\s*(.+)$/m)?.[1]?.trim().toLowerCase();
-  const date   = fmText.match(/^date:\s*(.+)$/m)?.[1]?.trim();
+  const status = readFrontmatterScalar(fmText, "status")?.toLowerCase();
+  const date = readFrontmatterScalar(fmText, "date");
 
   if (!status) fail(file, "frontmatter missing 'status' field");
   else if (!VALID_STATUSES.some(s => status.startsWith(s)))

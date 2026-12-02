@@ -1,5 +1,5 @@
-import { join } from "path";
-import { existsSync } from "fs";
+import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { AGENTS_DIR } from "../lib/config";
 import {
   DaemonCmdSchema,

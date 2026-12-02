@@ -42,9 +42,25 @@ const FALSE_POSITIVES = new Set([
   "Tool",
 ]);
 
+function stripHtmlToText(html: string): string {
+  let text = "";
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt === -1) {
+      text += html.slice(i);
+      break;
+    }
+    text += html.slice(i, lt) + " ";
+    const gt = html.indexOf(">", lt + 1);
+    if (gt === -1) break;
+    i = gt + 1;
+  }
+  return text;
+}
+
 function extractToolNames(html: string): Set<string> {
-  // Strip HTML tags to get plain text
-  const text = html.replace(/<[^>]+>/g, " ");
+  const text = stripHtmlToText(html);
   const found = new Set<string>();
 
   for (const match of text.matchAll(TOOL_NAME_RE)) {

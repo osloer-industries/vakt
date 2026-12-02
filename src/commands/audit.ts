@@ -6,7 +6,7 @@ import { AuditStore } from "../lib/audit";
 import { readSkillMeta, scanSkillHazards } from "../lib/skills";
 
 function parseDuration(s: string): number {
-  const m = /^(\d+)(h|d|w)$/.exec(s);
+  const m = /^(\d+)[hdw]$/.exec(s);
   if (!m) return 24 * 3_600_000;
   const n = Number(m[1]);
   const units: Record<string, number> = { h: 3_600_000, d: 86_400_000, w: 604_800_000 };
@@ -45,7 +45,8 @@ function printSkillRow(r: SkillRow): void {
   const toolsCol = ansi.dim(toolsStr).padEnd(COL.tools + 4);
   const scopedCol = (r.scoped ? ansi.green("✓") : ansi.yellow("⚠ no")).padEnd(COL.scoped + 9);
   const n        = r.hazards.length;
-  const hazCol   = n === 0 ? ansi.green("—") : ansi.red(`${n} finding${n > 1 ? "s" : ""}`);
+  const findingWord = n > 1 ? "findings" : "finding";
+  const hazCol = n === 0 ? ansi.green("—") : ansi.red(`${n} ${findingWord}`);
   console.log(`  ${nameCol} ${toolsCol} ${scopedCol} ${hazCol}`);
   for (const h of r.hazards) {
     console.log(`    ${ansi.dim(`${h.file}:${h.line}`)}  ${ansi.yellow(h.pattern)}`); // NOSONAR — intentional CLI output of local scan results
