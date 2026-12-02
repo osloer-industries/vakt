@@ -4,23 +4,23 @@ This directory contains GitHub Actions workflows for vakt.
 
 Org-wide gates (actionlint, zizmor, CodeQL init/analyze, dependency review) call reusable workflows from [`osloer-industries/.github`](https://github.com/osloer-industries/.github) at an immutable commit SHA with a `# v0.x.y` version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group `osloer-reusables`). See `docs/consuming-workflows.md` in that repository.
 
-**Pinned org reusables:** `a6ee91211fd9ba096ec141bacdb67985a82b6767` (`# v0.1.7`).
+**Pinned org reusables:** `8fc4cbb025b3f92b6da790d2ac5231824b60641f` (`# v0.1.13`).
 
 ## Workflows
 
 ### CI (`ci.yml`)
 
-**Triggers:** Push to `main`, pull requests, weekly CodeQL schedule (Monday 03:17 UTC)
+**Triggers:** Push to `main`, pull requests, `merge_group` (`checks_requested` for merge queue), weekly CodeQL schedule (Monday 03:17 UTC)
 
-**Org reusables (v0.1.7):**
+**Org reusables (v0.1.13):**
 
 - `workflow-security` — actionlint + zizmor
 - `node-npm-quality` — Bun `ci:build`, `ci:lint`, `ci:test`, `ci:security`
 - `mutation-changed` — Stryker on changed files (PR) / full run (push)
 - `agents-md-lint` — `AGENTS.md` org workflow block parity
 - `codeql-javascript-typescript` — CodeQL for TypeScript (local config: `.github/codeql/codeql-config.yml`)
-- `sonarqube-cloud-node` — `sonar-analyze`
-- `sonarcloud-zero-issues` — zero open issues gate (pull requests only; skipped on push via `ci-passed`)
+- `sonarqube-cloud-node` — `sonar-analyze` (skipped on `merge_group`; `ci-passed` allows the skip)
+- `sonarcloud-zero-issues` — zero open issues gate (pull requests only; skipped on push and `merge_group` via `ci-passed`)
 - `ci-passed` — aggregate required check
 
 **Repo-specific jobs:** `docker-e2e`, cross-platform e2e (`test-macos`, `test-linux`).
