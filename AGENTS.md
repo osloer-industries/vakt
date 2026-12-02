@@ -18,10 +18,7 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
   deleted tests, lowered thresholds, ignore or suppress comments, `NOSONAR`, exclusions, new lint/Sonar rule
   exceptions or overrides, audit ignores, `--legacy-peer-deps`, or `--force`.
 - SonarCloud issues are resolved only by fixing code, never by marking them false positive or won't-fix.
-- TypeScript first: write all code, scripts, and tooling in TypeScript (use the repo's runtime and
-  package manager (`engines` / `packageManager`)). Use another language only when absolutely
-  necessary for performance or because a required library exists only there, and justify the
-  exception in the PR. Never Python for repo scripts.
+- Scripts are TypeScript, never Python; use the repo's runtime and package manager (`engines` / `packageManager`).
 - `AGENTS.md` is the only agent instruction file; never add `CLAUDE.md` or tool-specific rule files.
 
 ### CI and workflows
@@ -52,6 +49,11 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
 <!-- org-agent-workflow:end -->
 
 ## Language: TypeScript + Bun
+
+**TypeScript first:** Write all code, scripts, and tooling in TypeScript (use the repo's runtime and
+package manager). Use another language only when absolutely necessary for performance or because a
+required library exists only there, and justify the exception in the PR. Never Python for repo
+scripts.
 
 Bun is the runtime, test runner, and bundler. **Zod** validates all external JSON/TOML. See the
 [agent reference](docs/agent/guidelines-reference.md) for toolchain, layout, and conventions.
