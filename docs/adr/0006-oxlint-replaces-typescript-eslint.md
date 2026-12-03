@@ -59,7 +59,8 @@ reported nothing (no error either), so type-aware SonarJS rules would silently s
 
 **Negative / trade-offs:**
 
-- A second install: `bun run lint:sonarjs:install` locally; CI installs it via `npm-prefixes-json`.
+- A second install: `bun run lint:sonarjs:install` locally; CI installs it via `npm-prefixes-json` on lint jobs and via
+  `test:coverage` before Sonar coverage (the Sonar reusable installs only the root package).
 - Two TypeScript versions in the repo until SonarJS supports TypeScript 7.
 
 **Neutral / to monitor:**
