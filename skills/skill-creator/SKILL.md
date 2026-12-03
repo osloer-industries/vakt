@@ -1,8 +1,6 @@
 ---
 name: skill-creator
-description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want
-to create a skill from scratch, update or optimize an existing skill, run evals to test a skill, benchmark skill
-performance with variance analysis, or optimize a skill's description for better triggering accuracy.
+description: Create, improve, or evaluate agent skills, including evals, benchmarks, and description tuning for better triggers.
 global: true
 allowed-tools: [Bash, Read, Write]
 ---
