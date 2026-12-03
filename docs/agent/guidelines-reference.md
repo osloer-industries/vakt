@@ -18,6 +18,7 @@ Detailed agent guidance moved out of [`AGENTS.md`](../../AGENTS.md) to satisfy t
 | `bats` | End-to-end CLI tests | `brew install bats-core` |
 
 ```bash
+bun run lint:sonarjs:install                          # once: SonarJS ESLint lane (TypeScript 6, ADR 0006)
 bun run dev                                           # run from source
 bun build src/index.ts --compile --outfile dist/vakt  # single binary
 bun test tests/unit/                                  # unit tests
@@ -68,7 +69,7 @@ if (!result.success) {
 ### TypeScript
 
 - `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`
-- No type escape hatches: Oxlint + ESLint block `any`, `@ts-ignore` / `@ts-nocheck` / bare `@ts-expect-error`, non-null `!`, type assertions (`as` / angle brackets), and double casts (`as unknown as`)
+- No type escape hatches: Oxlint (type-aware) blocks `any`, `@ts-ignore` / `@ts-nocheck` / bare `@ts-expect-error`, non-null `!`, type assertions (`as` / angle brackets), and double casts (`as unknown as`)
 - Allowed: `as const`, `satisfies`
 - No `any`; use `unknown` + Zod (or `isRecord` / small type guards at boundaries)
 - Named exports; no default exports except `src/index.ts`

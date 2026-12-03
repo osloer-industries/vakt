@@ -22,6 +22,13 @@ function dequeueMockResponse(): Response {
 
 type TestFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") {
+    return input;
+  }
+  return input instanceof URL ? input.href : input.url;
+}
+
 function asFetch(impl: TestFetch): typeof fetch {
   return Object.assign(impl, { preconnect: globalThis.fetch.preconnect.bind(globalThis.fetch) });
 }
@@ -71,7 +78,7 @@ describe("DockerSandboxProvider", () => {
     frame.set(new TextEncoder().encode("hello"), 8);
 
     const execMockFetch: TestFetch = (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const url = requestUrl(input);
       if (url.includes("/exec/") && url.includes("/start")) {
         return Promise.resolve(new Response(frame.buffer));
       }
@@ -92,7 +99,7 @@ describe("DockerSandboxProvider", () => {
     let capturedMethod = "";
     let capturedUrl = "";
     const destroyMockFetch: TestFetch = (input, init) => {
-      capturedUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      capturedUrl = requestUrl(input);
       capturedMethod = init?.method ?? "GET";
       return Promise.resolve(new Response("{}", { status: 200 }));
     };
