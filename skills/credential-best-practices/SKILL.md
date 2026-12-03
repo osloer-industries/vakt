@@ -55,11 +55,13 @@ When the user asks about credential setup, storage, or best practices:
 Present options based on OS:
 
 **macOS:**
+
 - Keychain (recommended) — built-in, encrypted, no extra tools
 - `pass` — GPG-encrypted, terminal-based, good for power users
 - Environment variables — least secure, only for non-sensitive config
 
 **Linux:**
+
 - `pass` (recommended) — requires GPG key setup
 - Environment variables — fallback only
 
@@ -69,20 +71,24 @@ paste values into the conversation — show them the command to run themselves.
 ### Step 2: Naming Conventions
 
 Recommend uppercase snake_case for all credential names:
+
 - ANTHROPIC_API_KEY
 - OPENAI_API_KEY
 - GITHUB_TOKEN
 - AWS_ACCESS_KEY_ID
 
 Group related credentials under a single service name in Keychain:
+
 ```bash
 security add-generic-password -s vakt -a ANTHROPIC_API_KEY -w
 ```
+
 (The `-w` flag prompts for the value without echoing it)
 
 ### Step 3: Rotation Policy
 
 Ask how sensitive these credentials are and recommend:
+
 - High sensitivity (payment, production): rotate every 30 days
 - Medium (API keys, personal projects): rotate every 90 days
 - Low (personal/dev only): rotate every 180 days
@@ -105,7 +111,8 @@ export ANTHROPIC_API_KEY=$(security find-generic-password -s vakt -a ANTHROPIC_A
 ### Step 5: Gitignore and Dotfile Hygiene
 
 Ensure these patterns are in `~/.gitignore_global`:
-```
+
+```text
 .env
 .env.*
 !.env.example
@@ -117,6 +124,7 @@ Ensure these patterns are in `~/.gitignore_global`:
 ```
 
 Set up global gitignore:
+
 ```bash
 git config --global core.excludesfile ~/.gitignore_global
 ```
@@ -124,6 +132,7 @@ git config --global core.excludesfile ~/.gitignore_global
 ### Step 6: Multi-Machine Sync
 
 Recommend against syncing credential values across machines. Instead:
+
 - Store credentials independently on each machine
 - Use a password manager (1Password, Bitwarden) as the source of truth
 - Use `export-credentials` to deploy to GitHub Secrets as the shared store

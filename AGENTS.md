@@ -62,8 +62,14 @@ Bun is the runtime, test runner, and bundler. **Zod** validates all external JSO
 bun run dev
 bun test tests/unit/
 bats tests/e2e/
+bun run lint:md && bun run lint:md-links
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
+
+Markdown lint and link checks follow the org
+[`typescript-node-template`](https://github.com/osloer-industries/typescript-node-template) stack:
+`bun run lint:md` (markdownlint-cli2) and `bun run lint:md-links`
+(`@osloer-industries/markdown-link-check`). CI **lint** runs both via `ci:lint`.
 
 ## Architecture (summary)
 

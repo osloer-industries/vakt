@@ -5,11 +5,13 @@ status: planned (#62)
 
 # Sandbox Playbook — gVisor
 
-gVisor intercepts system calls in user-space before they reach the host kernel, providing strong isolation without a full hypervisor. Google uses it in GKE Sandbox and Cloud Run. It is the recommended backend for workloads on Google Cloud or when syscall-level auditability is required.
+gVisor intercepts system calls in user-space before they reach the host kernel, providing strong isolation without a
+full hypervisor. Google uses it in GKE Sandbox and Cloud Run. It is the recommended backend for workloads on Google
+Cloud or when syscall-level auditability is required.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider gvisor --repo <url>
          │
          ▼
@@ -27,26 +29,26 @@ Container with gVisor runsc runtime
 
 ## Prerequisites
 
-**Option A — Google Cloud Run (managed, no install)**
+### Option A — Google Cloud Run (managed, no install)
 
 | Requirement | Notes |
-|-------------|-------|
-| GCP project | https://console.cloud.google.com |
+| ------------- | ------- |
+| GCP project | <https://console.cloud.google.com> |
 | `gcloud` CLI | `brew install google-cloud-sdk` |
 | Cloud Run API enabled | `gcloud services enable run.googleapis.com` |
 
-**Option B — GKE with GKE Sandbox**
+### Option B — GKE with GKE Sandbox
 
 | Requirement | Notes |
-|-------------|-------|
+| ------------- | ------- |
 | GKE cluster with node pool using `containerd` | Sandbox nodes: `--sandbox-type=gvisor` |
 | `gke-sandbox` RuntimeClass | Created automatically by GKE |
 | `kubectl` | `brew install kubectl` |
 
-**Option C — Local Docker with runsc (for development)**
+### Option C — Local Docker with runsc (for development)
 
 | Requirement | Notes |
-|-------------|-------|
+| ------------- | ------- |
 | Linux host (x86_64 or arm64) | macOS not supported natively |
 | gVisor `runsc` binary | See install below |
 | Docker configured to use `runsc` | One-time setup |
@@ -142,19 +144,21 @@ export class GVisorSandboxProvider implements SandboxProvider {
 }
 ```
 
-The three sub-modes share a single provider class because they differ only in the transport layer, not the `SandboxProvider` contract.
+The three sub-modes share a single provider class because they differ only in the transport layer, not the
+`SandboxProvider` contract.
 
 ## Security properties (vs other backends)
 
 | Property | Docker | E2B (Firecracker) | gVisor | Kata (hypervisor) |
-|----------|--------|-------------------|--------|-------------------|
+| ---------- | -------- | ------------------- | -------- | ------------------- |
 | Syscall isolation | Seccomp | Full VM | User-space intercept | Full VM |
 | Host kernel exposure | Partial | None | Minimal | None |
 | OCI compatible | ✓ | ✓ | ✓ | ✓ |
 | Syscall audit log | — | — | ✓ (runsc logs) | — |
 | Cloud Run support | — | — | ✓ | — |
 
-gVisor is the only backend that provides a syscall-level audit trail via `runsc` logs, which can be forwarded to any SIEM alongside vakt's own audit.db.
+gVisor is the only backend that provides a syscall-level audit trail via `runsc` logs, which can be forwarded to any
+SIEM alongside vakt's own audit.db.
 
 ## Local testing without GCP / GKE
 

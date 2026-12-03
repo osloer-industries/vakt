@@ -18,7 +18,8 @@
     "lint:sonarjs": "bun run scripts/lint-sonarjs.ts",
     "lint:sonarjs:install": "bun install --frozen-lockfile --ignore-scripts --cwd packages/eslint-sonarjs",
     "lint:suppressions": "bun run scripts/count-suppressions.ts",
-    "lint:md": "markdownlint-cli2 \"docs/adr/**/*.md\"",
+    "lint:md": "markdownlint-cli2",
+    "lint:md-links": "markdown-link-check-repo --config .markdown-link-check.json",
     "lint:adr": "bun run scripts/check-adrs.ts",
     "check:tool-enum": "bun run scripts/check-tool-enum.ts",
     "ci:build": "node --experimental-strip-types scripts/ci-build.ts",
@@ -26,7 +27,7 @@
     "ci:test": "node --experimental-strip-types scripts/ci-test.ts",
     "ci:security": "node --experimental-strip-types scripts/ci-security.ts",
     "test:mutation": "stryker run",
-    "lint:docs": "bun run lint:md && bun run lint:adr",
+    "lint:docs": "bun run lint:md && bun run lint:md-links && bun run lint:adr",
     "pretest": "chmod +x src/vakt.sh",
     "prepare": "husky"
   },
@@ -43,7 +44,8 @@
     "conventional-changelog-conventionalcommits": "^8.0.0",
     "husky": "^9.0.0",
     "knip": "^5.88.0",
-    "markdownlint-cli2": "^0.21.0",
+    "@osloer-industries/markdown-link-check": "github:osloer-industries/markdown-link-check#v4.0.0-osloer.1",
+    "markdownlint-cli2": "0.24.2",
     "oxlint": "1.93.0",
     "oxlint-tsgolint": "7.0.2007",
     "semantic-release": "^24.0.0",
@@ -56,6 +58,7 @@
   "packageManager": "bun@1.4.4",
   "overrides": {
     "@grpc/grpc-js": "1.14.5",
+    "katex": "0.19.1",
     "protobufjs": "7.6.6",
     "zod": "4.6.7"
   },
