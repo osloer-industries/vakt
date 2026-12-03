@@ -1,8 +1,13 @@
 // @ts-check
-import tseslint from "@typescript-eslint/eslint-plugin";
+// SonarJS lane on TypeScript 6: eslint-plugin-sonarjs and @typescript-eslint/parser both require
+// typescript <6.1.0. Every other rule runs in Oxlint (`.oxlintrc.json`). See docs/adr/0006.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import tsparser from "@typescript-eslint/parser";
 import sonarjs from "eslint-plugin-sonarjs";
-import unicorn from "eslint-plugin-unicorn";
+
+const repoRoot = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 
 /** @type {import("eslint").Linter.Config[]} */
 export default [
@@ -11,14 +16,13 @@ export default [
     files: ["src/**/*.ts"],
     ignores: ["src/**/*.test.ts", "dist/**"],
     plugins: {
-      "@typescript-eslint": tseslint,
       sonarjs,
-      unicorn,
     },
     languageOptions: {
       parser: tsparser,
       parserOptions: {
         project: "./tsconfig.json",
+        tsconfigRootDir: repoRoot,
       },
     },
     rules: {
@@ -36,13 +40,6 @@ export default [
       // ── SonarCloud S4144: No identical functions ──────────────────────────
       "sonarjs/no-identical-functions": "error",
 
-      // ── SonarCloud S6594: Prefer RegExp.exec() over String.match() ───────
-      // Requires type info; only triggers when return value matters.
-      "@typescript-eslint/prefer-regexp-exec": "error",
-
-      // ── SonarCloud S2138 equiv: Number.parseInt / Number.isNaN ───────────
-      "unicorn/prefer-number-properties": ["error", { checkInfinity: false }],
-
       // ── SonarCloud S1126 — Return boolean expression directly ────────────
       "sonarjs/prefer-single-boolean-return": "error",
 
@@ -52,43 +49,10 @@ export default [
       // ── SonarCloud S1301: Prefer if over single-case switch ──────────────
       "sonarjs/no-small-switch": "error",
 
-      // ── SonarCloud S3358: No nested ternary expressions ──────────────────
-      "no-nested-ternary": "error",
-
-      // ── SonarCloud S7735: No negated conditions ───────────────────────────
-      "no-negated-condition": "error",
-
-      // ── SonarCloud S7744: No useless fallback in spread (e.g. ?? {}) ─────
-      "unicorn/no-useless-fallback-in-spread": "error",
-
-      // ── TypeScript escape hatches (org template parity) ───────────────────
-      "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/ban-ts-comment": [
-        "error",
-        {
-          "ts-expect-error": "allow-with-description",
-          "ts-ignore": true,
-          "ts-nocheck": true,
-          "ts-check": false,
-          "minimumDescriptionLength": 10,
-        },
-      ],
-      "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
-      "@typescript-eslint/no-unsafe-assignment": "error",
-      "@typescript-eslint/no-unsafe-call": "error",
-      "@typescript-eslint/no-unsafe-member-access": "error",
-      "@typescript-eslint/no-unsafe-return": "error",
-      "@typescript-eslint/no-unsafe-argument": "error",
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
-      // ── Bun compiled-binary safety + double-cast ban ──────────────────────
+      // ── Bun compiled-binary safety (Oxlint has no no-restricted-syntax) ──
+      // Double assertions are covered by Oxlint typescript/consistent-type-assertions ("never").
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "TSAsExpression > TSAsExpression",
-          message:
-            "Double type assertions (`as unknown as T`) are banned. Parse with Zod or narrow with a type guard.",
-        },
         {
           selector:
             "MemberExpression[object.type='MetaProperty'][object.meta.name='import'][object.property.name='meta'][property.name='dir']",

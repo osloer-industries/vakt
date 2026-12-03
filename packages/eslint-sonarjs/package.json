@@ -1,0 +1,13 @@
+{
+  "name": "@vakt/eslint-sonarjs",
+  "version": "1.0.0",
+  "description": "SonarJS ESLint lane for vakt (TypeScript 6 parser; the root lints with Oxlint and can move to TypeScript 7). See ADR 0006.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.57.1",
+    "eslint": "9.39.4",
+    "eslint-plugin-sonarjs": "4.0.2",
+    "typescript": "6.0.3"
+  }
+}

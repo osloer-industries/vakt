@@ -19,6 +19,29 @@ updates:
         patterns:
           - "*"
 
+  # SonarJS ESLint lane (TypeScript 6 sidecar; docs/adr/0006). Stays below TypeScript 6.1 until
+  # eslint-plugin-sonarjs and @typescript-eslint/parser support TypeScript 7.
+  - package-ecosystem: "bun"
+    directory: "/packages/eslint-sonarjs"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "bun"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    ignore:
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
+    groups:
+      eslint-sonarjs:
+        patterns:
+          - "*"
+
   # GitHub Actions (including uses: osloer-industries/.github/.github/workflows/...@<sha> reusable refs)
   - package-ecosystem: "github-actions"
     directory: "/"
