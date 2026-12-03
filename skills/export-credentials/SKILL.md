@@ -35,17 +35,20 @@ generates scripts to deploy them safely.
 ## What You Can Do
 
 **Add credentials to GitHub Secrets:**
-```
+
+```text
 Add my credentials to owner/repo
 ```
 
 **Create a secure local .env file:**
-```
+
+```text
 Generate a .env file with my API keys (don't commit this!)
 ```
 
 **Deploy credentials to a service:**
-```
+
+```text
 Set up secrets for my repository
 ```
 
@@ -59,15 +62,15 @@ When you ask the AI to manage credentials, tell it:
 
 ### Examples
 
-```
+```text
 "Add all my credentials from Keychain to github.com/owner/repo"
 ```
 
-```
+```text
 "Create a .env file with these API keys: OPENAI_API_KEY, ANTHROPIC_API_KEY"
 ```
 
-```
+```text
 "Deploy my credentials to owner/repo"
 ```
 
@@ -90,6 +93,7 @@ When you ask the AI to manage credentials, tell it:
 ## Supported Credential Stores
 
 The skill auto-detects and uses:
+
 - **macOS**: Keychain (`security` command)
 - **Linux**: `pass` (password manager) or environment variables
 - **Windows**: Credential Manager (`cmdkey` command)
@@ -121,6 +125,7 @@ automatically skipped. Use `SKIP_AUDIT=true` to bypass.
 ## Works With
 
 This skill is AI-agnostic and works with any assistant on Unix/Linux/macOS:
+
 - Claude (Claude.ai, Claude Code)
 - OpenCode
 - Gemini

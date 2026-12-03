@@ -5,11 +5,12 @@ status: partial — runtime.ts integrated; agent lifecycle pending (#62)
 
 # Sandbox Playbook — E2B
 
-E2B runs Firecracker microVMs tuned for AI agent workloads. It is the **only cloud sandbox backend already integrated** in vakt (`src/lib/runtime.ts`). This playbook covers local development, configuration, and testing.
+E2B runs Firecracker microVMs tuned for AI agent workloads. It is the **only cloud sandbox backend already integrated**
+in vakt (`src/lib/runtime.ts`). This playbook covers local development, configuration, and testing.
 
 ## How it works in vakt today
 
-```
+```text
 vakt runtime set <server> e2b
          │
          ▼
@@ -27,8 +28,8 @@ The SDK is lazy-loaded — it is never imported unless an E2B runtime is actuall
 ## Prerequisites
 
 | Requirement | Check |
-|-------------|-------|
-| E2B account | https://e2b.dev — free tier available |
+| ------------- | ------- |
+| E2B account | <https://e2b.dev> — free tier available |
 | API key | Dashboard → API Keys |
 | `@e2b/code-interpreter` | already in `package.json` (v2.3.3) |
 
@@ -52,7 +53,8 @@ vakt runtime list
 
 ## Optional: custom sandbox template
 
-E2B lets you pre-bake a sandbox image with your toolchain already installed (Node, Python, Go, etc.), cutting cold-start time significantly.
+E2B lets you pre-bake a sandbox image with your toolchain already installed (Node, Python, Go, etc.), cutting cold-start
+time significantly.
 
 ```bash
 # Build and push a custom template via the E2B CLI
@@ -84,10 +86,12 @@ vakt config set runtime.e2b.template my-agent-template
 
 ## How to implement — `SandboxProvider` backend (issue #62)
 
-The existing `startServerInE2B` in `src/lib/runtime.ts` starts a single server process. Extending it to the full `SandboxProvider` interface requires:
+The existing `startServerInE2B` in `src/lib/runtime.ts` starts a single server process. Extending it to the full
+`SandboxProvider` interface requires:
 
 1. **Expose workspace operations** — `writeFile`, `readFile`, `exec` via the `Sandbox` object the SDK already returns
-2. **Persist the sandbox handle** — store `sandbox.sandboxId` so subsequent tool calls reuse the same VM rather than creating a new one per call
+2. **Persist the sandbox handle** — store `sandbox.sandboxId` so subsequent tool calls reuse the same VM rather than
+   creating a new one per call
 3. **Graceful shutdown** — call `sandbox.kill()` in `destroy()`; hook into SIGTERM in the daemon
 
 ```typescript
@@ -126,7 +130,8 @@ export class E2BSandboxProvider implements SandboxProvider {
 
 ## Local testing without an E2B account
 
-Use the Docker local backend (see `sandbox-docker.md`) as a drop-in substitute during development. The `SandboxProvider` interface is identical.
+Use the Docker local backend (see `sandbox-docker.md`) as a drop-in substitute during development. The `SandboxProvider`
+interface is identical.
 
 ## Running the e2e tests
 
