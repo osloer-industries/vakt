@@ -50,6 +50,11 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
 
 ## Language: TypeScript + Bun
 
+**TypeScript first:** Write all code, scripts, and tooling in TypeScript (use the repo's runtime and
+package manager). Use another language only when absolutely necessary for performance or because a
+required library exists only there, and justify the exception in the PR. Never Python for repo
+scripts.
+
 Bun is the runtime, test runner, and bundler. **Zod** validates all external JSON/TOML. See the
 [agent reference](docs/agent/guidelines-reference.md) for toolchain, layout, and conventions.
 
