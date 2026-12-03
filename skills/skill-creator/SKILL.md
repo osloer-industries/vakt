@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: Create, improve, or evaluate agent skills, including evals, benchmarks, and description tuning for better triggers.
+description: Create or improve agent skills with evals, benchmarks, and description tuning for reliable skill triggers.
 global: true
 allowed-tools: [Bash, Read, Write]
 ---

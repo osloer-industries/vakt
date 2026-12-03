@@ -1,9 +1,9 @@
 ---
 layout: default
-title: Documentation
+browser_title: Documentation
 ---
 
-## Documentation
+# Documentation
 
 Complete reference for installing, configuring, and using vakt.
 

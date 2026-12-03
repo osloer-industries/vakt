@@ -1,9 +1,9 @@
 ---
 layout: default
-title: Getting Started
+browser_title: Getting Started
 ---
 
-## Getting Started
+# Getting Started
 
 Install vakt, initialize your config, and sync to all your AI tools in under 5 minutes.
 

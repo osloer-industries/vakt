@@ -1,6 +1,6 @@
 ---
 name: find-skills
-description: Discover and install agent skills when the user asks how to do X, wants a skill for a task, or needs new capabilities.
+description: Discover and install skills when users ask how to do X, want a skill for a task, or need new capabilities.
 global: true
 allowed-tools: [Bash]
 ---
