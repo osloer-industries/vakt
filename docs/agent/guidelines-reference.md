@@ -72,7 +72,10 @@ if (!result.success) {
 ### TypeScript
 
 - `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`
-- No type escape hatches: Oxlint + ESLint block `any`, every `@ts-*` comment, non-null `!`, definite assignment `x!:`, type assertions (`as` / angle brackets; not `as const` / `satisfies`), and double casts (`as unknown as`) — production, tests, and tooling, with no file overrides. Fix recipes: see the table in [`AGENTS.md` Non-negotiables](../../AGENTS.md#non-negotiables).
+- No type escape hatches: Oxlint + ESLint block `any`, every `@ts-*` comment, non-null `!`, definite assignment `x!:`, type
+  assertions (`as` / angle brackets; not `as const` / `satisfies`), and double casts (`as unknown as`) — production,
+  tests, and tooling, with no file overrides. Fix recipes: see the table in
+  [`AGENTS.md` Non-negotiables](../../AGENTS.md#non-negotiables).
 - Allowed: `as const`, `satisfies`
 - No `any`; use `unknown` + Zod (or `isRecord` / small type guards at boundaries)
 - Named exports; no default exports except `src/index.ts`
