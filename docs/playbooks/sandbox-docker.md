@@ -5,11 +5,13 @@ status: planned — recommended local development fallback (#62)
 
 # Sandbox Playbook — Docker (local)
 
-The Docker backend is the **recommended inner-loop development environment** for the container agent feature. It requires no credentials, no cloud account, and no microVM support — just a running Docker daemon. Use it to develop and test the `SandboxProvider` abstraction locally before wiring up cloud backends.
+The Docker backend is the **recommended inner-loop development environment** for the container agent feature. It
+requires no credentials, no cloud account, and no microVM support — just a running Docker daemon. Use it to develop and
+test the `SandboxProvider` abstraction locally before wiring up cloud backends.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider docker --repo <path>
          │
          ▼
@@ -25,11 +27,11 @@ OCI container (your image, repo bind-mounted)
 
 ## Prerequisites
 
-| Requirement | Install |
-|-------------|---------|
-| Docker Desktop (macOS/Windows) | https://docs.docker.com/desktop/ |
-| Docker Engine (Linux) | `apt install docker.io` / `brew install docker` |
-| Docker daemon running | `docker info` |
+| Requirement                    | Install                                         |
+| ------------------------------ | ----------------------------------------------- |
+| Docker Desktop (macOS/Windows) | <https://docs.docker.com/desktop/>              |
+| Docker Engine (Linux)          | `apt install docker.io` / `brew install docker` |
+| Docker daemon running          | `docker info`                                   |
 
 ## Local setup
 
@@ -68,7 +70,8 @@ vakt config set runtime.default docker
 
 ## How to implement — `SandboxProvider` backend (issue #62)
 
-The Docker backend uses the Docker Engine HTTP API over the Unix socket. No Docker SDK is needed — the API is straightforward JSON over HTTP.
+The Docker backend uses the Docker Engine HTTP API over the Unix socket. No Docker SDK is needed — the API is
+straightforward JSON over HTTP.
 
 ```typescript
 // src/lib/sandbox/docker.ts  (to be created — see issue #62)
@@ -159,6 +162,7 @@ bats tests/e2e/agent-docker.bats
 bats tests/e2e/agent-docker.bats
 ```
 
-Tests use real Docker containers in a sandboxed `HOME`. Images are pulled on first run (~30 s); subsequent runs are fast.
+Tests use real Docker containers in a sandboxed `HOME`. Images are pulled on first run (~30 s); subsequent runs are
+fast.
 
 See `tests/e2e/agent-docker.bats` for the full suite.

@@ -1,3 +1,5 @@
+# Pull request
+
 ## Description
 
 Please include a summary of the changes and the related issue.
@@ -24,7 +26,8 @@ Please describe the tests you ran to verify your changes.
 
 ## Checklist
 
-- [ ] This PR is focused, links the issues it closes, and is up to date with `main` (merge base branch to resolve conflicts — no force-push or rebase of pushed branches)
+- [ ] This PR is focused, links the issues it closes, and is up to date with `main` (merge base branch to resolve
+  conflicts — no force-push or rebase of pushed branches)
 - [ ] My code follows the style guidelines of this project
 - [ ] I have performed a self-review of my code
 - [ ] I have commented my code, particularly in hard-to-understand areas (only where absolutely necessary)

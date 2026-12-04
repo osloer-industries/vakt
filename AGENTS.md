@@ -50,6 +50,11 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
 
 ## Language: TypeScript + Bun
 
+**TypeScript first:** Write all code, scripts, and tooling in TypeScript (use the repo's runtime and
+package manager). Use another language only when absolutely necessary for performance or because a
+required library exists only there, and justify the exception in the PR. Never Python for repo
+scripts.
+
 Bun is the runtime, test runner, and bundler. **Zod** validates all external JSON/TOML. See the
 [agent reference](docs/agent/guidelines-reference.md) for toolchain, layout, and conventions.
 
@@ -57,8 +62,14 @@ Bun is the runtime, test runner, and bundler. **Zod** validates all external JSO
 bun run dev
 bun test tests/unit/
 bats tests/e2e/
+bun run lint:md && bun run lint:md-links
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
+
+Markdown lint and link checks follow the org
+[`typescript-node-template`](https://github.com/osloer-industries/typescript-node-template) stack:
+`bun run lint:md` (markdownlint-cli2) and `bun run lint:md-links`
+(`@osloer-industries/markdown-link-check`). CI **lint** runs both via `ci:lint`.
 
 ## Architecture (summary)
 

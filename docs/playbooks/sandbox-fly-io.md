@@ -5,11 +5,13 @@ status: planned (#62)
 
 # Sandbox Playbook — Fly.io
 
-Fly.io runs OCI containers on Firecracker microVMs across a global edge network. It combines fast cold starts with persistent storage and global networking, making it a good fit for MCP servers that need geographic proximity to the agent's data sources.
+Fly.io runs OCI containers on Firecracker microVMs across a global edge network. It combines fast cold starts with
+persistent storage and global networking, making it a good fit for MCP servers that need geographic proximity to the
+agent's data sources.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider fly --repo <url>
          │
          ▼
@@ -22,14 +24,15 @@ Fly Machine (Firecracker + OCI image)
 ```
 
 Fly Machines differ from E2B in two key ways:
+
 - **Persistent volumes** — a Fly volume can be attached and persist across agent sessions
 - **Global routing** — `fly regions set` controls which edge region runs the machine
 
 ## Prerequisites
 
 | Requirement | Install |
-|-------------|---------|
-| Fly.io account | https://fly.io — pay-as-you-go, free allowance |
+| ------------- | --------- |
+| Fly.io account | <https://fly.io> — pay-as-you-go, free allowance |
 | `flyctl` CLI | `brew install flyctl` or `curl -L https://fly.io/install.sh \| sh` |
 | Fly API token | `fly auth token` |
 
@@ -78,7 +81,7 @@ vakt runtime set my-coder fly
 Fly exposes the Machines API at `https://api.machines.dev`. A Machine maps directly to a sandbox:
 
 | SandboxProvider method | Fly Machines API |
-|------------------------|-----------------|
+| ------------------------ | ----------------- |
 | `create()` | `POST /v1/apps/{app}/machines` |
 | `exec()` | `POST /v1/apps/{app}/machines/{id}/exec` |
 | `writeFile()` | exec `tee` / `base64` or volume mount |
