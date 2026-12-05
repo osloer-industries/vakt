@@ -33,10 +33,10 @@ async function loadDepcruiseConfiguration(): Promise<IConfiguration> {
     throw new Error(`Missing dependency-cruiser config at ${depcruiseConfig}`);
   }
   const configModule: unknown = await import(pathToFileURL(depcruiseConfig).href);
-  if (!isRecord(configModule) || !("default" in configModule)) {
-    throw new Error("dependency-cruiser config must default-export rule set.");
+  if (!isRecord(configModule) || !("config" in configModule)) {
+    throw new Error("dependency-cruiser config must export a named config rule set.");
   }
-  const loaded: unknown = configModule.default;
+  const loaded: unknown = configModule.config;
   if (!isDepcruiseConfiguration(loaded)) {
     throw new Error("dependency-cruiser config must export forbidden rules.");
   }
@@ -112,15 +112,7 @@ async function runDepcruiseErr(cruiseRoots: readonly string[]): Promise<number> 
 }
 
 export function evaluateDepcruiseGate(stdout: string): { ok: true } | { ok: false; message: string } {
-  let parsed: DepcruiseJsonOutput;
-  try {
-    parsed = parseDepcruiseJson(stdout);
-  } catch (error) {
-    return {
-      ok: false,
-      message: error instanceof Error ? error.message : String(error),
-    };
-  }
+  const parsed = parseDepcruiseJson(stdout);
   const totalCruised = parsed.summary?.totalCruised;
   if (totalCruised === undefined) {
     return { ok: false, message: "dependency-cruiser JSON output missing summary.totalCruised." };
@@ -153,7 +145,14 @@ export async function runLintDepsCli(
     process.stderr.write(jsonRun.stderr);
   }
 
-  const gate = evaluateDepcruiseGate(jsonRun.stdout);
+  let gate: ReturnType<typeof evaluateDepcruiseGate>;
+  try {
+    gate = evaluateDepcruiseGate(jsonRun.stdout);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`lint:deps: ${message}\n`);
+    return 1;
+  }
   if (!gate.ok) {
     process.stderr.write(`lint:deps: ${gate.message}\n`);
     return 1;

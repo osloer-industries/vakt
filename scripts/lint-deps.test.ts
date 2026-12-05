@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
 
+import { config as depcruiseRules } from "../.dependency-cruiser.ts";
+
 import { depcruiseConfigFileName, evaluateDepcruiseGate, runLintDepsCli } from "./lint-deps.ts";
 
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -27,19 +29,20 @@ describe("evaluateDepcruiseGate", () => {
     expect(result.ok).toBe(false);
   });
 
-  test("rejects invalid JSON", () => {
-    const result = evaluateDepcruiseGate("not-json");
-    expect(result.ok).toBe(false);
+  test("rejects invalid JSON via CLI boundary", async () => {
+    const code = await runLintDepsCli([], {
+      runJson: () => Promise.resolve({ status: 0, stdout: "not-json", stderr: "" }),
+      runErr: () => Promise.resolve(0),
+    });
+    expect(code).toBe(1);
   });
 
-  test("rejects non-object JSON", () => {
-    const result = evaluateDepcruiseGate("[]");
-    expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/not an object/) });
+  test("throws on non-object JSON", () => {
+    expect(() => evaluateDepcruiseGate("[]")).toThrow(/not an object/);
   });
 
-  test("rejects invalid summary shape", () => {
-    const result = evaluateDepcruiseGate('{"summary":"bad"}');
-    expect(result).toMatchObject({ ok: false, message: expect.stringMatching(/summary was not an object/) });
+  test("throws on invalid summary shape", () => {
+    expect(() => evaluateDepcruiseGate('{"summary":"bad"}')).toThrow(/summary was not an object/);
   });
 });
 
@@ -79,6 +82,18 @@ describe("runLintDepsCli", () => {
       runErr: () => Promise.resolve(0),
     });
     expect(code).toBe(0);
+  });
+});
+
+describe("dependency-cruiser rule set", () => {
+  test("matches typescript-node-template forbidden rules", () => {
+    expect(depcruiseRules.forbidden.map((rule) => rule.name)).toEqual([
+      "no-circular",
+      "src-not-scripts",
+      "not-to-unresolvable",
+      "src-not-to-dev-dep",
+      "no-orphans",
+    ]);
   });
 });
 
