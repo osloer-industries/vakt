@@ -37,9 +37,13 @@ ciExecFile(
   { pathPrefix: toolPathPrefix },
 );
 
+ciExecFile(BunBin, ["run", "lint:deps"], {
+  pathPrefix: toolPathPrefix,
+});
+
 runCountSuppressionsCli(import.meta.url, []);
 
-ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts"], {
+ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/lint-deps.test.ts", "scripts/update-formula.test.ts"], {
   pathPrefix: toolPathPrefix,
 });
 
