@@ -221,7 +221,8 @@ Org-wide rules live in the **Agent workflow** block in `AGENTS.md`. Workflows un
 Pin `osloer-industries/.github` reusables by full SHA with `# v0.x.y`. Dependabot groups `osloer-reusables`. No local
 actionlint/zizmor/CodeQL init forks.
 
-`ci:lint` runs **shellcheck** on all repo shell scripts (`*.sh`, `*.bash`, and bash/sh shebang files such as Husky hooks), using a release binary pinned by version and SHA-256 (`scripts/shellcheck-release.ts`).
+`ci:lint` runs **shellcheck** on all repo shell scripts (`*.sh`, `*.bash`, and bash/sh shebang files such as Husky
+hooks), using a release binary pinned by version and SHA-256 (`scripts/shellcheck-release.ts`).
 
 ## SonarCloud
 
