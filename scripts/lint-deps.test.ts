@@ -87,7 +87,12 @@ describe("runLintDepsCli", () => {
 
 describe("dependency-cruiser rule set", () => {
   test("matches typescript-node-template forbidden rules", () => {
-    expect(depcruiseRules.forbidden.map((rule) => rule.name)).toEqual([
+    const forbidden = depcruiseRules.forbidden;
+    expect(forbidden).toBeDefined();
+    if (forbidden === undefined) {
+      throw new Error("forbidden rules missing from dependency-cruiser config");
+    }
+    expect(forbidden.map((rule) => rule.name)).toEqual([
       "no-circular",
       "src-not-scripts",
       "not-to-unresolvable",
