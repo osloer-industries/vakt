@@ -7,10 +7,6 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../export-credentials/scripts/_credential-common.sh
-source "$SCRIPT_DIR/../../export-credentials/scripts/_credential-common.sh"
-
 STORE=""
 SERVICE_NAME="${SERVICE_NAME:-vakt}"
 ROTATION_DAYS="${ROTATION_DAYS:-90}"
@@ -28,7 +24,15 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-credential_auto_detect_store
+if [[ -z "$STORE" ]]; then
+  if command -v security >/dev/null 2>&1 && [[ "$(uname)" = "Darwin" ]]; then
+    STORE="keychain"
+  elif command -v pass >/dev/null 2>&1; then
+    STORE="pass"
+  else
+    STORE="env"
+  fi
+fi
 
 # Build credentials JSON array from space-separated names
 CREDS_JSON="["

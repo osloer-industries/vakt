@@ -39,7 +39,6 @@ credential_auto_detect_store() {
 credential_load_audit_failed() {
   AUDIT_FAILED=""
   if [[ "${SKIP_AUDIT:-false}" != "true" ]] && [[ -f "${AUDIT_REPORT:-}" ]]; then
-    # shellcheck disable=SC2002
     AUDIT_FAILED=$(tr -d '\n\r ' < "$AUDIT_REPORT" | grep -o '"failed":\[[^]]*\]' | grep -o '"[A-Z_][A-Z0-9_]*"' | tr -d '"' | tr '\n' ' ' || true)
     if [[ -n "$AUDIT_FAILED" ]]; then
       echo "Audit report found — skipping failed credentials: $AUDIT_FAILED" >&2
@@ -49,23 +48,22 @@ credential_load_audit_failed() {
 
 credential_read_value() {
   local cred_name="$1"
-  local cred_value=""
+  CRED_READ_VALUE=""
   case "$STORE" in
     keychain)
-      cred_value=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
+      CRED_READ_VALUE=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
       ;;
     pass)
       if [[ -f "$HOME/.password-store/$cred_name.gpg" ]]; then
-        cred_value=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
+        CRED_READ_VALUE=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
       fi
       ;;
     env)
-      cred_value="${!cred_name:-}"
+      CRED_READ_VALUE="${!cred_name:-}"
       ;;
     *)
       echo "ERROR: Unknown credential store: $STORE" >&2
       return 1
       ;;
   esac
-  printf '%s' "$cred_value"
 }

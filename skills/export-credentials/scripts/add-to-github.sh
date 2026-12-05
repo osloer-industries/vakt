@@ -63,10 +63,10 @@ for cred_name in $CREDENTIALS; do
     continue
   fi
 
-  cred_value=""
-  if ! cred_value="$(credential_read_value "$cred_name")"; then
+  if ! credential_read_value "$cred_name"; then
     exit 1
   fi
+  cred_value="$CRED_READ_VALUE"
 
   if [[ -z "$cred_value" ]]; then
     echo "✗ Failed to read $cred_name from $STORE" >&2
