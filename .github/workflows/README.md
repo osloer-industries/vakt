@@ -19,7 +19,7 @@ version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group 
 **Org reusables (v0.1.13):**
 
 - `workflow-security` — actionlint + zizmor
-- `node-npm-quality` — Bun `ci:build`, `ci:lint`, `ci:test`, `ci:security`
+- `node-npm-quality` — Bun `ci:build`, `ci:lint` (includes pinned shellcheck on all shell scripts), `ci:test`, `ci:security`
 - `mutation-changed` — Stryker on changed files (PR) / full run (push)
 - `agents-md-lint` — `AGENTS.md` org workflow block parity
 - `codeql-javascript-typescript` — CodeQL for TypeScript (local config: `.github/codeql/codeql-config.yml`)

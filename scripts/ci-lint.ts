@@ -4,6 +4,8 @@ import { dirname } from "node:path";
 import { ciExecFile, resolveCiBinary } from "./ci-env.ts";
 import { walkRepoFiles } from "./ci-fs.ts";
 import { runCountSuppressionsCli } from "./count-suppressions.ts";
+import { listShellScriptPaths } from "./shell-scripts.ts";
+import { ensureShellcheckBinary } from "./shellcheck-release.ts";
 
 const BashBin = resolveCiBinary("bash");
 const BunBin = resolveCiBinary("bun");
@@ -12,8 +14,14 @@ const emptySkip = new Set<string>();
 
 const toolPathPrefix = `${dirname(NodeBin)}:${dirname(BunBin)}`;
 
-for (const file of walkRepoFiles(".", { extensions: [".sh"] })) {
+for (const file of listShellScriptPaths()) {
   ciExecFile(BashBin, ["-n", file]);
+}
+
+const shellcheckBin = ensureShellcheckBinary();
+const shellScripts = listShellScriptPaths();
+if (shellScripts.length > 0) {
+  ciExecFile(shellcheckBin, ["-x", ...shellScripts]);
 }
 
 const todoPattern = /\b(TODO|FIXME)\b/;

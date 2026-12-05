@@ -6,7 +6,8 @@ VAKT="${PROJECT_ROOT}/src/vakt.sh"
 
 setup_test_env() {
   # Full HOME sandbox — no real ~/.claude, ~/.cursor, etc. can leak in
-  export SANDBOX_HOME="$(mktemp -d)"
+  SANDBOX_HOME="$(mktemp -d)"
+  export SANDBOX_HOME
   # Preserve cluster access for Kata e2e: kubectl reads KUBECONFIG, not vakt config.
   if [[ -z "${KUBECONFIG:-}" && -f "${HOME}/.kube/config" ]]; then
     export KUBECONFIG="${HOME}/.kube/config"
