@@ -30,7 +30,17 @@ describe("RegistryClient", () => {
   it("builds the correct lookup URL", () => {
     const client = new RegistryClient();
     expect(client.lookupUrl("io.github.modelcontextprotocol/server-github"))
-      .toBe("https://registry.modelcontextprotocol.io/v0/servers/io.github.modelcontextprotocol%2Fserver-github");
+      .toBe(
+        "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.modelcontextprotocol%2Fserver-github/versions/latest",
+      );
+  });
+
+  it("builds the correct search URL with v0.1 search parameter", () => {
+    const client = new RegistryClient();
+    expect(client.searchUrl("github", 5))
+      .toBe("https://registry.modelcontextprotocol.io/v0.1/servers?search=github&limit=5&version=latest");
+    expect(client.searchUrl("test query", 10))
+      .toBe("https://registry.modelcontextprotocol.io/v0.1/servers?search=test+query&limit=10&version=latest");
   });
 
   it("resolves command and args from an npm package entry", () => {
@@ -124,7 +134,55 @@ describe("RegistryClient.lookup", () => {
   });
 });
 
+/** Recorded from GET /v0.1/servers?search=github&limit=2&version=latest (2026-12-05). */
+const RECORDED_V01_SEARCH_RESPONSE = {
+  servers: [
+    {
+      server: {
+        name: "ai.sidetrip.connect/github",
+        description: "Read-only explorer for public GitHub repos, releases, issues.",
+        version: "1.0.0",
+        remotes: [{ type: "streamable-http", url: "https://demo-github.sidetrip.ai/mcp" }],
+      },
+    },
+    {
+      server: {
+        name: "io.github.example/server-github",
+        description: "Example GitHub MCP server.",
+        version: "0.1.0",
+        packages: [{
+          registryType: "npm",
+          identifier: "@modelcontextprotocol/server-github",
+          runtimeHint: "npx",
+        }],
+      },
+    },
+  ],
+  metadata: { count: 2 },
+};
+
 describe("RegistryClient.search", () => {
+  it("requests the v0.1 search endpoint", async () => {
+    const client = new RegistryClient();
+    let requestedUrl = "";
+    await withMockFetch((input) => {
+      requestedUrl = input instanceof Request ? input.url : String(input);
+      return Promise.resolve(new Response(JSON.stringify({ servers: [] }), { status: 200 }));
+    }, async () => {
+      await client.search("github", 3);
+    });
+    expect(requestedUrl).toBe(client.searchUrl("github", 3));
+  });
+
+  it("parses a recorded v0.1 search response and returns matching servers", async () => {
+    const client = new RegistryClient();
+    await withMockFetch(fetchJson(RECORDED_V01_SEARCH_RESPONSE), async () => {
+      const results = await client.search("github");
+      expect(results).toHaveLength(2);
+      expect(results.every(r => r.server.name.toLowerCase().includes("github"))).toBe(true);
+    });
+  });
+
   it("returns servers array on success", async () => {
     const client = new RegistryClient();
     const payload = { servers: [{ server: { name: "result/server" } }] };
