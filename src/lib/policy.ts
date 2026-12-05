@@ -183,18 +183,21 @@ function allowPathHit(
 export class PolicyEngine {
   constructor(private readonly policy: Policy) {}
 
-  checkTool(serverName: string, toolName: string): CheckResult {
+  private scopedServerRules(serverName: string): Array<[PolicyServerRules | undefined, string]> {
     const specific = this.policy.servers?.[serverName];
     const wildcard = this.policy.servers?.["*"];
-    const scoped: Array<[PolicyServerRules | undefined, string]> = [
+    return [
       [specific, `servers.${serverName}`],
       [wildcard, `servers["*"]`],
     ];
-    for (const [rules, prefix] of scoped) {
+  }
+
+  checkTool(serverName: string, toolName: string): CheckResult {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = denyToolHit(rules?.tools, toolName, prefix);
       if (hit) return hit;
     }
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = allowToolHit(rules?.tools, toolName, prefix);
       if (hit) return hit;
     }
@@ -202,17 +205,11 @@ export class PolicyEngine {
   }
 
   checkPath(serverName: string, filePath: string): CheckResult {
-    const specific = this.policy.servers?.[serverName];
-    const wildcard = this.policy.servers?.["*"];
-    const scoped: Array<[PolicyServerRules | undefined, string]> = [
-      [specific, `servers.${serverName}`],
-      [wildcard, `servers["*"]`],
-    ];
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = denyPathHit(rules?.paths, filePath, prefix);
       if (hit) return hit;
     }
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = allowPathHit(rules?.paths, filePath, prefix);
       if (hit) return hit;
     }

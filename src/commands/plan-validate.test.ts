@@ -1,4 +1,5 @@
 import { describe, it, expect } from "bun:test";
+import { formatViolations } from "./plan-validate";
 
 describe("extractToolMentions", () => {
   it("extracts tool names from plan text", () => {
@@ -194,25 +195,4 @@ function hasOutboundNetwork(args: string | undefined): boolean {
   return OUTBOUND_NETWORK_PATTERNS.some((p) => p.test(args));
 }
 
-const red = (s: string) => s;
-const yellow = (s: string) => s;
 
-function formatViolations(violations: Array<{
-  step: number;
-  tool: string;
-  rule: string;
-  severity: "error" | "warning";
-  suggestion?: string;
-}>): string {
-  return violations.map((v) => {
-    const icon = v.severity === "error" ? red("✗") : yellow("⚠");
-    const lines = [
-      `Step ${v.step}: ${v.tool}`,
-      `  ${icon}  ${v.tool} — ${v.severity === "error" ? "denied" : "warning"} by ${v.rule}`,
-    ];
-    if (v.suggestion) {
-      lines.push(`     Suggestion: ${v.suggestion}`);
-    }
-    return lines.join("\n");
-  }).join("\n\n");
-}

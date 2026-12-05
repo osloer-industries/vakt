@@ -116,58 +116,46 @@ function hookAgentsMdPath(providerId: "opencode" | "vibe", fallback: string): st
   return resolveProviderInstructionsPath(provider) ?? expandHome(fallback);
 }
 
-export function syncOpenCodeAgentsMd(policy: Policy | null, dryRun: boolean): HookResult {
+function clearManagedAgentsMdWhenPolicyEmpty(agentsMdPath: string, dryRun: boolean): HookResult {
+  if (!existsSync(agentsMdPath)) {
+    return { written: false, path: agentsMdPath, action: "skipped" };
+  }
+  const content = readFileSync(agentsMdPath, "utf-8");
+  const markerRegex = vaktManagedBlockRegex({ trailingNewline: true });
+  if (!markerRegex.test(content)) {
+    return { written: false, path: agentsMdPath, action: "skipped" };
+  }
+  if (dryRun) return { written: false, path: agentsMdPath, action: "dry-run" };
+  const newContent = content.replace(markerRegex, "").trim();
+  if (newContent) {
+    writeFileSync(agentsMdPath, newContent + "\n", "utf-8");
+  } else {
+    unlinkSync(agentsMdPath);
+  }
+  return { written: true, path: agentsMdPath, action: "removed" };
+}
+
+function syncProviderAgentsMd(
+  policy: Policy | null,
+  dryRun: boolean,
+  providerId: "opencode" | "vibe",
+  fallbackPath: string,
+): HookResult {
   const allow = policy?.tools?.allow ?? [];
   const deny = policy?.tools?.deny ?? [];
-  const agentsMdPath = hookAgentsMdPath("opencode", "~/.config/opencode/AGENTS.md");
-  
+  const agentsMdPath = hookAgentsMdPath(providerId, fallbackPath);
   if (allow.length + deny.length === 0) {
-    if (!existsSync(agentsMdPath)) {
-      return { written: false, path: agentsMdPath, action: "skipped" };
-    }
-    const content = readFileSync(agentsMdPath, "utf-8");
-    const markerRegex = vaktManagedBlockRegex({ trailingNewline: true });
-    if (!markerRegex.test(content)) {
-      return { written: false, path: agentsMdPath, action: "skipped" };
-    }
-    if (dryRun) return { written: false, path: agentsMdPath, action: "dry-run" };
-    const newContent = content.replace(markerRegex, "").trim();
-    if (newContent) {
-      writeFileSync(agentsMdPath, newContent + "\n", "utf-8");
-    } else {
-      unlinkSync(agentsMdPath);
-    }
-    return { written: true, path: agentsMdPath, action: "removed" };
+    return clearManagedAgentsMdWhenPolicyEmpty(agentsMdPath, dryRun);
   }
-  
   return updateAgentsMd(agentsMdPath, formatPolicyContext(allow, deny), dryRun);
 }
 
+export function syncOpenCodeAgentsMd(policy: Policy | null, dryRun: boolean): HookResult {
+  return syncProviderAgentsMd(policy, dryRun, "opencode", "~/.config/opencode/AGENTS.md");
+}
+
 export function syncMistralAgentsMd(policy: Policy | null, dryRun: boolean): HookResult {
-  const allow = policy?.tools?.allow ?? [];
-  const deny = policy?.tools?.deny ?? [];
-  const agentsMdPath = hookAgentsMdPath("vibe", "~/.vibe/AGENTS.md");
-  
-  if (allow.length + deny.length === 0) {
-    if (!existsSync(agentsMdPath)) {
-      return { written: false, path: agentsMdPath, action: "skipped" };
-    }
-    const content = readFileSync(agentsMdPath, "utf-8");
-    const markerRegex = vaktManagedBlockRegex({ trailingNewline: true });
-    if (!markerRegex.test(content)) {
-      return { written: false, path: agentsMdPath, action: "skipped" };
-    }
-    if (dryRun) return { written: false, path: agentsMdPath, action: "dry-run" };
-    const newContent = content.replace(markerRegex, "").trim();
-    if (newContent) {
-      writeFileSync(agentsMdPath, newContent + "\n", "utf-8");
-    } else {
-      unlinkSync(agentsMdPath);
-    }
-    return { written: true, path: agentsMdPath, action: "removed" };
-  }
-  
-  return updateAgentsMd(agentsMdPath, formatPolicyContext(allow, deny), dryRun);
+  return syncProviderAgentsMd(policy, dryRun, "vibe", "~/.vibe/AGENTS.md");
 }
 
 // ── Hook-capable providers: Hook scripts ─────────────────────────────────────

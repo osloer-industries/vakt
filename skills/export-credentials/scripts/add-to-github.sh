@@ -11,6 +11,10 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=_credential-common.sh
+source "$SCRIPT_DIR/_credential-common.sh"
+
 REPO="${1:-}"
 STORE="${STORE:-auto}"
 SERVICE_NAME="${SERVICE_NAME:-credentials}"
@@ -21,49 +25,13 @@ if [[ -z "$REPO" ]]; then
   exit 1
 fi
 
-# Parse optional arguments
-while [[ $# -gt 1 ]]; do
-  case "$2" in
-    --store)
-      STORE="$3"
-      shift 2
-      ;;
-    --service)
-      SERVICE_NAME="$3"
-      shift 2
-      ;;
-    --creds-json)
-      CREDENTIALS_JSON="$3"
-      shift 2
-      ;;
-    *)
-      shift
-      ;;
-  esac
-done
+credential_parse_tail_options "${@:2}"
 
 AUDIT_REPORT="${AUDIT_REPORT:-$HOME/.agents/audit-report.json}"
 SKIP_AUDIT="${SKIP_AUDIT:-false}"
 
-# Load failed credentials from audit report if present
-AUDIT_FAILED=""
-if [[ "$SKIP_AUDIT" != "true" ]] && [[ -f "$AUDIT_REPORT" ]]; then
-  AUDIT_FAILED=$(tr -d '\n\r ' < "$AUDIT_REPORT" | grep -o '"failed":\[[^]]*\]' | grep -o '"[A-Z_][A-Z0-9_]*"' | tr -d '"' | tr '\n' ' ' || true)
-  if [[ -n "$AUDIT_FAILED" ]]; then
-    echo "Audit report found — skipping failed credentials: $AUDIT_FAILED" >&2
-  fi
-fi
-
-# Auto-detect credential store if needed
-if [[ "$STORE" = "auto" ]]; then
-  if command -v security >/dev/null 2>&1 && [[ "$(uname)" = "Darwin" ]]; then
-    STORE="keychain"
-  elif command -v pass >/dev/null 2>&1; then
-    STORE="pass"
-  else
-    STORE="env"
-  fi
-fi
+credential_load_audit_failed
+credential_auto_detect_store
 
 echo "Adding credentials to GitHub Secrets for $REPO from $STORE..." >&2
 
@@ -96,25 +64,9 @@ for cred_name in $CREDENTIALS; do
   fi
 
   cred_value=""
-
-  # Read value based on credential store
-  case "$STORE" in
-    keychain)
-      cred_value=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
-      ;;
-    pass)
-      if [[ -f "$HOME/.password-store/$cred_name.gpg" ]]; then
-        cred_value=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
-      fi
-      ;;
-    env)
-      cred_value="${!cred_name:-}"
-      ;;
-    *)
-      echo "ERROR: Unknown credential store: $STORE" >&2
-      exit 1
-      ;;
-  esac
+  if ! cred_value="$(credential_read_value "$cred_name")"; then
+    exit 1
+  fi
 
   if [[ -z "$cred_value" ]]; then
     echo "✗ Failed to read $cred_name from $STORE" >&2
