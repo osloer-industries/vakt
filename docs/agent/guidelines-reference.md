@@ -25,7 +25,7 @@ bun build src/index.ts --compile --outfile dist/vakt  # single binary
 bun test tests/unit/                                  # unit tests
 bats tests/e2e/                                       # e2e tests
 bun test tests/unit/ && bats tests/e2e/               # full suite
-bun run lint:md && bun run lint:md-links
+bun run lint:md && bun run lint:md-links && bun run lint:dup
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
 

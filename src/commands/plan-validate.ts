@@ -124,7 +124,7 @@ function validatePlan(
   return violations;
 }
 
-function formatViolations(violations: Violation[]): string {
+export function formatViolations(violations: Violation[]): string {
   return violations.map(v => {
     const icon = v.severity === "error" ? red("✗") : yellow("⚠");
     const lines = [
