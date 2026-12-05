@@ -117,10 +117,15 @@ function hookAgentsMdPath(providerId: "opencode" | "vibe", fallback: string): st
 }
 
 function clearManagedAgentsMdWhenPolicyEmpty(agentsMdPath: string, dryRun: boolean): HookResult {
-  if (!existsSync(agentsMdPath)) {
-    return { written: false, path: agentsMdPath, action: "skipped" };
+  let content: string;
+  try {
+    content = readFileSync(agentsMdPath, "utf-8");
+  } catch (err: unknown) {
+    if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
+      return { written: false, path: agentsMdPath, action: "skipped" };
+    }
+    throw err;
   }
-  const content = readFileSync(agentsMdPath, "utf-8");
   const markerRegex = vaktManagedBlockRegex({ trailingNewline: true });
   if (!markerRegex.test(content)) {
     return { written: false, path: agentsMdPath, action: "skipped" };

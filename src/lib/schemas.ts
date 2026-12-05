@@ -96,6 +96,8 @@ export const SkillsRegistryConfigSchema = z.object({
   token: z.string().optional(),
 });
 
+export type SkillsRegistryConfig = z.infer<typeof SkillsRegistryConfigSchema>;
+
 export const SkillsIndexEntrySchema = z.object({
   name: z.string(),
   url: z.string(),

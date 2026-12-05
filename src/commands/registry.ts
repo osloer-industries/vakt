@@ -2,7 +2,11 @@ import type { Command } from "commander";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadAgentConfig } from "../lib/config";
-import { SkillsIndexSchema, type SkillsIndexEntry } from "../lib/schemas";
+import {
+  SkillsIndexSchema,
+  type SkillsIndexEntry,
+  type SkillsRegistryConfig,
+} from "../lib/schemas";
 import { verifyPackage } from "../lib/verify";
 import {
   assertSafeSkillName,
@@ -12,7 +16,7 @@ import {
 import { cloneRegistrySkill } from "../lib/git-clone";
 import { bold, dim, info, ok, warn } from "../lib/cli-style";
 
-function loadRegistryConnectionOrExit(): { url: string; token?: string } {
+function loadRegistryConnectionOrExit(): SkillsRegistryConfig {
   let cfg;
   try {
     cfg = loadAgentConfig();
