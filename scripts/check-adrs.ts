@@ -40,7 +40,7 @@ for (const file of files) {
   const content = readFileSync(join(ADR_DIR, file), "utf-8");
 
   // Frontmatter
-  const fm = content.match(/^---\n([\s\S]*?)\n---/);
+  const fm = /^---\n([\s\S]*?)\n---/.exec(content);
   if (!fm) {
     fail(file, "missing YAML frontmatter (expected --- block at top)");
     continue;

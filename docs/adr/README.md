@@ -50,3 +50,4 @@ Each ADR contains:
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------- |
 | [0001](./0001-use-adr-for-architectural-decisions.md)                                    | Use ADR for architectural decisions                                         | Accepted |
 | [0002](./0002-model-router.md)                                                           | Model router: OpenAI-compatible local proxy for multi-backend LLM routing   | Accepted |
+| [0006](./0006-oxlint-replaces-typescript-eslint.md)                                      | Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane      | Proposed |

@@ -48,21 +48,21 @@ describe("add-server writes global field to mcp-config.json", () => {
   test("written stdio entry has global: true when flag passed", async () => {
     const { addServerToConfig } = await import("./add-server");
     await addServerToConfig(agentsDir, "my-server", { command: "npx", args: ["srv"], global: true });
-    const config = JSON.parse(readFileSync(mcpPath, "utf-8"));
-    expect(config["my-server"].global).toBe(true);
+    const config: unknown = JSON.parse(readFileSync(mcpPath, "utf-8"));
+    expect(config).toMatchObject({ "my-server": { global: true } });
   });
 
   test("written stdio entry has global: false when flag not passed", async () => {
     const { addServerToConfig } = await import("./add-server");
     await addServerToConfig(agentsDir, "my-server", { command: "npx", args: ["srv"], global: false });
-    const config = JSON.parse(readFileSync(mcpPath, "utf-8"));
-    expect(config["my-server"].global).toBe(false);
+    const config: unknown = JSON.parse(readFileSync(mcpPath, "utf-8"));
+    expect(config).toMatchObject({ "my-server": { global: false } });
   });
 
   test("written http entry has global: true when flag passed", async () => {
     const { addServerToConfig } = await import("./add-server");
     await addServerToConfig(agentsDir, "my-http", { transport: "http", url: "https://example.com", global: true });
-    const config = JSON.parse(readFileSync(mcpPath, "utf-8"));
-    expect(config["my-http"].global).toBe(true);
+    const config: unknown = JSON.parse(readFileSync(mcpPath, "utf-8"));
+    expect(config).toMatchObject({ "my-http": { global: true } });
   });
 });
