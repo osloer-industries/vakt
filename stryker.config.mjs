@@ -13,6 +13,7 @@ export default {
   coverageAnalysis: "perTest",
   ignoreStatic: true,
   concurrency: 4,
+  buildCommand: "bun run lint:sonarjs:install",
   bun: {
     timeout: 120_000,
   },
