@@ -8,7 +8,8 @@ import {
   syncHookProvider,
   syncPolicyHooks,
 } from "./policy-hooks";
-import { HookProviderIdSchema, type Policy, type ToolPermission } from "./schemas";
+import { expectAt, expectDefined } from "./test-assert";
+import { HookConfigSchema, HookProviderIdSchema, type Policy, type ToolPermission } from "./schemas";
 
 const TEST_HOME = join(process.cwd(), ".test-home-policy-hooks");
 
@@ -274,11 +275,11 @@ describe("policy-hooks", () => {
       const configPath = join(TEST_HOME, ".claude", "hooks.json");
       expect(existsSync(configPath)).toBe(true);
 
-      const config = JSON.parse(readFileSync(configPath, "utf-8"));
-      expect(config.hooks).toBeDefined();
-      expect(config.hooks).toHaveLength(1);
-      expect(config.hooks[0].name).toBe("vakt-policy");
-      expect(config.hooks[0].events).toContain("UserPromptSubmit");
+      const hooks = expectDefined(HookConfigSchema.parse(JSON.parse(readFileSync(configPath, "utf-8"))).hooks, "hooks");
+      expect(hooks).toHaveLength(1);
+      const hook = expectAt(hooks, 0, "vakt hook");
+      expect(hook.name).toBe("vakt-policy");
+      expect(hook.events).toContain("UserPromptSubmit");
     });
 
     it("updates existing hooks.json", () => {
@@ -296,9 +297,9 @@ describe("policy-hooks", () => {
 
       syncHookProvider("claude", mockPolicy, false);
 
-      const config = JSON.parse(readFileSync(configPath, "utf-8"));
-      expect(config.hooks).toHaveLength(2);
-      expect(config.hooks.some((h: { name: string }) => h.name === "vakt-policy")).toBe(true);
+      const hooks = expectDefined(HookConfigSchema.parse(JSON.parse(readFileSync(configPath, "utf-8"))).hooks, "hooks");
+      expect(hooks).toHaveLength(2);
+      expect(hooks.some((h) => h.name === "vakt-policy")).toBe(true);
     });
 
     it("returns dry-run without writing files", () => {

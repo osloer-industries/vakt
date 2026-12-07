@@ -91,13 +91,18 @@ describe("writeJsonConfig — output format", () => {
     const filePath = join(AGENTS, "test-merge.json");
     await writeJsonConfig(filePath, "mcpServers", { first: { command: "a" } }, false);
     // Now write a second key — first key must survive
-    const existing = JSON.parse(readFileSync(filePath, "utf-8"));
-    existing["otherKey"] = { some: "data" };
-    await Bun.write(filePath, JSON.stringify(existing, null, 2));
+    const existing: unknown = JSON.parse(readFileSync(filePath, "utf-8"));
+    expect(existing).toEqual({ mcpServers: { first: { command: "a" } } });
+    await Bun.write(
+      filePath,
+      JSON.stringify({ mcpServers: { first: { command: "a" } }, otherKey: { some: "data" } }, null, 2),
+    );
     await writeJsonConfig(filePath, "mcpServers", { second: { command: "b" } }, false);
-    const result = JSON.parse(readFileSync(filePath, "utf-8"));
-    expect(result["otherKey"]).toEqual({ some: "data" });
-    expect(result["mcpServers"]["second"]).toBeDefined();
+    const result: unknown = JSON.parse(readFileSync(filePath, "utf-8"));
+    expect(result).toMatchObject({
+      otherKey: { some: "data" },
+      mcpServers: { second: { command: "b" } },
+    });
   });
 
   it("dry-run does not write the file", async () => {

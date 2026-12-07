@@ -18,10 +18,11 @@ describe("evaluateDepcruiseGate", () => {
 
   test("rejects zero modules cruised", () => {
     const result = evaluateDepcruiseGate('{"summary":{"totalCruised":0,"error":0,"warn":0}}');
-    expect(result).toMatchObject({
-      ok: false,
-      message: expect.stringMatching(/0 modules/),
-    });
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      throw new Error("expected gate to reject zero modules cruised");
+    }
+    expect(result.message).toMatch(/0 modules/);
   });
 
   test("rejects missing totalCruised", () => {

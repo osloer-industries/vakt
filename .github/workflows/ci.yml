@@ -37,6 +37,8 @@ jobs:
       package-manager: bun
       job-name: lint
       check-npm-script: ci:lint
+      # SonarJS ESLint lane on TypeScript 6 (docs/adr/0006)
+      npm-prefixes-json: '["packages/eslint-sonarjs"]'
 
   test:
     uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13

@@ -33,7 +33,18 @@
     "unicorn/no-abusive-eslint-disable": "error",
     "no-await-in-loop": "error",
     "no-empty": ["error", { "allowEmptyCatch": false }],
-    "typescript/require-await": "error"
+    "typescript/require-await": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-nested-ternary": "error",
+    "no-negated-condition": "error",
+    "unicorn/prefer-number-properties": ["error", { "checkInfinity": false }],
+    "unicorn/no-useless-fallback-in-spread": "error"
   },
   "overrides": [
     {

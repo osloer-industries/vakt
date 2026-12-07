@@ -9,7 +9,6 @@ const config: KnipConfig = {
   project: ["src/**/*.ts", "scripts/**/*.ts"],
   ignoreBinaries: [
     "bats",   // system test runner, not a package
-    "eslint", // called in scripts, provided by devDependency eslint
     "knip",   // called in scripts, provided by devDependency knip
     "oxlint", // called in scripts, provided by devDependency oxlint
   ],
