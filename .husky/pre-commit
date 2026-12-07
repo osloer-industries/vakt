@@ -10,15 +10,15 @@ export AGENTS_SECRETS_BACKEND="env"  # never trigger macOS keychain dialogs in h
 # without aborting the script. set +e disables exit-on-error for the whole script.
 set +e
 
-# Lint staged production TypeScript files (sonarjs + @typescript-eslint rules)
-# Only lints files you're actually changing — pre-existing violations in unmodified
-# files don't block commits. Run `bunx eslint src/` to see the full picture.
+# Lint staged production TypeScript files: Oxlint (type-aware), then the SonarJS lane
+# (packages/eslint-sonarjs, TypeScript 6; install with `bun run lint:sonarjs:install`).
+# Only lints files you're actually changing. Run `bun run lint` to see the full picture.
 STAGED_TS=$(git diff --cached --name-only --diff-filter=ACM | grep '^src/.*\.ts$' | grep -v '\.test\.ts$')
 if [ -n "$STAGED_TS" ]; then
   if ! echo "$STAGED_TS" | xargs bunx oxlint -c .oxlintrc.json; then
     exit 1
   fi
-  if ! echo "$STAGED_TS" | xargs bunx eslint; then
+  if ! echo "$STAGED_TS" | xargs bun run scripts/lint-sonarjs.ts; then
     exit 1
   fi
 fi
