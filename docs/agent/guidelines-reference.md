@@ -20,6 +20,7 @@ except `src/vakt.sh` (CLI shim) and `src/lib/secrets.sh` (legacy bash backend).
 | `bats` | End-to-end CLI tests          | `brew install bats-core`                         |
 
 ```bash
+bun run lint:sonarjs:install                          # once: SonarJS ESLint lane (TypeScript 6, ADR 0006)
 bun run dev                                           # run from source
 bun build src/index.ts --compile --outfile dist/vakt  # single binary
 bun test tests/unit/                                  # unit tests
@@ -72,9 +73,9 @@ if (!result.success) {
 ### TypeScript
 
 - `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`
-- No type escape hatches: Oxlint + ESLint block `any`, every `@ts-*` comment, non-null `!`, definite assignment `x!:`, type
-  assertions (`as` / angle brackets; not `as const` / `satisfies`), and double casts (`as unknown as`) — production,
-  tests, and tooling, with no file overrides. Fix recipes: see the table in
+- No type escape hatches: Oxlint (type-aware) and the SonarJS lane block `any`, every `@ts-*` comment, non-null `!`,
+  definite assignment `x!:`, type assertions (`as` / angle brackets; not `as const` / `satisfies`), and double casts
+  (`as unknown as`) — production, tests, and tooling, with no file overrides. Fix recipes: see the table in
   [`AGENTS.md` Non-negotiables](../../AGENTS.md#non-negotiables).
 - Allowed: `as const`, `satisfies`
 - No `any`; use `unknown` + Zod (or `isRecord` / small type guards at boundaries)
