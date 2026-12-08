@@ -129,6 +129,7 @@ Update this table when adding or shipping commands.
 | --------- | --------- | ----------- |
 | Initialization | `vakt init` | `commands/init.ts` |
 | Sync to providers | `vakt sync [--dry-run] [--mcp-only] [--skills-only]` | `commands/sync.ts`, `lib/resolver.ts` |
+| Instruction checks | `vakt doctor [project...] [--strict]` | `commands/doctor.ts`, `lib/instruction-checks.ts` |
 | Add MCP server | `vakt add-server <name> <cmd> [args]` | `commands/add-server.ts`, `lib/registry.ts` |
 | Add skill | `vakt add-skill <path>` | `commands/add-skill.ts` |
 | Config | `vakt config [get\|set\|list]` | `commands/config.ts` |
@@ -181,9 +182,11 @@ Resolved at sync via `resolveSecretRefs()` in `src/lib/secrets.ts`:
 1. `loadAgentConfig()` → `loadMcpConfig()` → `loadProviders()`
 2. Per enabled provider: `resolveAll()` (secrets + paths)
 3. `formatForProvider()` → `writeJsonConfig()` or `toToml()`
-4. `syncInstructionsToProviders()` — sync `AGENTS.md` to provider instruction paths (not `CLAUDE.md` / `GEMINI.md`)
-5. `syncSkills()` — symlink skills into provider dirs
+4. `syncSkills()` — symlink skills only where `providers.json` marks `skills.method: "symlink"` (Claude Code bridge)
+5. Policy → Claude `settings.json` hooks (`UserPromptSubmit`) and permissions when `policy.tools` is set
 6. Claude (`syncMethod: "cli"`): `claude mcp remove` + `claude mcp add`
+
+AGENTS.md / project instructions are **not** synced — use `vakt doctor` for Claude suppressor warnings.
 
 ## Adding a command
 

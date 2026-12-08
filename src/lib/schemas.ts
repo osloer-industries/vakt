@@ -262,15 +262,26 @@ export const ProviderSchema = z
     skills: z.object({
       path: z.union([z.string(), PlatformStringMapSchema]),
       method: z.enum(["symlink", "native"]),
+      /** Doc URL for skills discovery — required when method is native or symlink. */
+      _source: z.string().optional(),
     }),
     /**
-     * AGENTS.md standard — symlink or copy ~/.agents/AGENTS.md to the provider path.
-     * Use AGENTS.md filenames only (not CLAUDE.md / GEMINI.md). Cursor uses rules hooks instead.
+     * How the tool loads project instructions. vakt does not bridge AGENTS.md (see `vakt doctor`).
      */
-    instructions: z.object({
-      path: PlatformStringMapSchema,
-      method: z.enum(["symlink", "copy"]),
-    }).optional(),
+    instructions: z.enum(["native", "bridge"]).optional(),
+    /**
+     * Native hook config targets for policy context injection. Only documented formats are listed.
+     */
+    hooks: z
+      .object({
+        configPath: PlatformStringMapSchema,
+        format: z.enum(["claude-settings-hooks"]),
+        events: z.object({
+          userPromptSubmit: z.string(),
+        }),
+        _source: z.string(),
+      })
+      .optional(),
     /**
      * Path to the provider's native permissions config file, keyed by platform.
      * When present and policy.tools is non-empty, vakt sync writes a managed
@@ -293,16 +304,6 @@ export const ProviderSchema = z
   );
 
 export const ProvidersSchema = z.record(z.string(), ProviderSchema);
-
-export const HookProviderIdSchema = z.enum([
-  "claude",
-  "cursor",
-  "gemini",
-  "codex",
-  "windsurf",
-  "vibe",
-  "opencode",
-]);
 
 export type StdioServer = z.infer<typeof StdioServerSchema>;
 export type HttpServer = z.infer<typeof HttpServerSchema>;
@@ -560,22 +561,6 @@ export const JsonRpcFrameSchema = z.object({
 });
 
 export type JsonRpcFrame = z.infer<typeof JsonRpcFrameSchema>;
-
-// ── Provider hook config ──────────────────────────────────────────────────────
-
-export const HookConfigSchema = z.object({
-  hooks: z
-    .array(
-      z.object({
-        name: z.string(),
-        command: z.string(),
-        events: z.array(z.string()),
-      }),
-    )
-    .optional(),
-});
-
-export type HookConfig = z.infer<typeof HookConfigSchema>;
 
 // ── NPM attestations (verify) ─────────────────────────────────────────────────
 

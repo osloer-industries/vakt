@@ -41,6 +41,17 @@ policy engine enforces what each MCP server is allowed to do before any tool cal
 
 Configure once. Sync everywhere. Rotate a key in one place. Audit everything.
 
+## What vakt does vs. open standards
+
+| Concern | Standard | vakt |
+| --- | --- | --- |
+| Instructions | [AGENTS.md](https://agents.md/) (AAIF) | None — tools read it natively; `vakt doctor` warns about Claude suppressors |
+| Skills | [Agent Skills](https://agentskills.io) (`~/.agents/skills/`, `.agents/skills/`) | Symlink bridge **only for Claude Code**; native elsewhere |
+| MCP protocol | MCP | None |
+| MCP client configs, secrets, policy, proxy, audit, sandboxes | per-tool files | **Core** |
+| Hook wiring (policy context) | none in Agent Plugins 1.0 | Claude Code `settings.json` nested hooks only (documented tools) |
+| Commands, subagents, rules | none | Out of scope |
+
 ---
 
 ## Install
@@ -602,6 +613,7 @@ vakt init                        Scaffold ~/.agents/, import existing configs
 vakt import-from-everywhere      Pull MCP servers and skills from all detected providers
 vakt sync                        Write config to every installed provider
 vakt sync --dry-run              Preview what would be written
+vakt doctor [paths...]           Warn on AGENTS.md suppressors (Claude Code)
 
 vakt search <query>              Search the MCP registry
 vakt add-server NAME REGISTRY-ID Add a server from the MCP registry
@@ -641,13 +653,13 @@ vakt daemon status               Show daemon and server process status
 
 | Provider | Config written | Skills |
 | --- | --- | --- |
-| **Claude Code** | `~/.claude.json` | `~/.claude/skills/` |
-| **Cursor** | `~/.cursor/mcp.json` | `~/.cursor/skills/` |
+| **Claude Code** | `~/.claude.json` + policy hooks in `~/.claude/settings.json` | bridge → `~/.claude/skills/` |
+| **Cursor** | `~/.cursor/mcp.json` | native (`~/.agents/skills/`) |
 | **Gemini CLI** | `~/.gemini/settings.json` | native (`~/.agents/skills/`) |
-| **Codex** | `~/.codex/config.toml` | `~/.codex/skills/` |
-| **OpenCode** | `~/.config/opencode/opencode.json` | `~/.config/opencode/skills/` |
-| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` | `~/.codeium/windsurf/skills/` |
-| **Mistral Vibe** | `~/.vibe/config.toml` | `~/.vibe/skills/` |
+| **Codex** | `~/.codex/config.toml` | native (`~/.agents/skills/`) |
+| **OpenCode** | `~/.config/opencode/opencode.json` | `~/.config/opencode/skills/` (symlink) |
+| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` | `~/.codeium/windsurf/skills/` (symlink) |
+| **Mistral Vibe** | `~/.vibe/config.toml` | `~/.vibe/skills/` (symlink) |
 
 New provider? Add an entry to `providers.json`. No code changes required.
 
@@ -672,8 +684,9 @@ New provider? Add an entry to `providers.json`. No code changes required.
 
 ## Skills
 
-Skills are `SKILL.md` files with YAML frontmatter — instructions that travel with the agent into any context. vakt
-symlinks `~/.agents/skills/` into every provider's skills directory.
+Skills are `SKILL.md` files with YAML frontmatter — instructions that travel with the agent into any context. Tools
+that read `~/.agents/skills/` natively (Cursor, Codex, Gemini) need no bridge. vakt symlinks `~/.agents/skills/` into
+Claude Code and other providers marked `symlink` in `src/providers.json`.
 
 ```markdown
 ---

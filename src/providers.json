@@ -37,16 +37,10 @@
         "linux": "$HOME/.config/opencode/skills",
         "win32": "%USERPROFILE%\\.config\\opencode\\skills"
       },
-      "method": "symlink"
+      "method": "symlink",
+      "_source": "https://opencode.ai/docs/"
     },
-    "instructions": {
-      "path": {
-        "darwin": "$HOME/.config/opencode/AGENTS.md",
-        "linux": "$HOME/.config/opencode/AGENTS.md",
-        "win32": "%USERPROFILE%\\.config\\opencode\\AGENTS.md"
-      },
-      "method": "symlink"
-    }
+    "instructions": "native"
   },
 
   "claude": {
@@ -88,22 +82,28 @@
         "linux": "$HOME/.claude/skills",
         "win32": "%USERPROFILE%\\.claude\\skills"
       },
-      "method": "symlink"
+      "method": "symlink",
+      "_source": "https://code.claude.com/docs/en/skills"
+    },
+    "instructions": "native",
+    "hooks": {
+      "configPath": {
+        "darwin": "$HOME/.claude/settings.json",
+        "linux": "$HOME/.claude/settings.json",
+        "win32": "%USERPROFILE%\\.claude\\settings.json"
+      },
+      "format": "claude-settings-hooks",
+      "events": {
+        "userPromptSubmit": "UserPromptSubmit"
+      },
+      "_source": "https://code.claude.com/docs/en/hooks"
     },
     "permissionsPath": {
       "darwin": "$HOME/.claude/settings.json",
       "linux": "$HOME/.claude/settings.json",
       "win32": "%USERPROFILE%\\.claude\\settings.json"
     },
-    "permissionsFormat": "claude-settings",
-    "instructions": {
-      "path": {
-        "darwin": "$HOME/.claude/AGENTS.md",
-        "linux": "$HOME/.claude/AGENTS.md",
-        "win32": "%USERPROFILE%\\.claude\\AGENTS.md"
-      },
-      "method": "symlink"
-    }
+    "permissionsFormat": "claude-settings"
   },
 
   "gemini": {
@@ -134,8 +134,9 @@
     "skills": {
       "path": "$HOME/.agents/skills",
       "method": "native",
-      "_comment": "Gemini CLI reads ~/.agents/skills natively — no symlink needed"
-    }
+      "_source": "https://geminicli.com/docs/"
+    },
+    "instructions": "native"
   },
 
   "codex": {
@@ -164,21 +165,11 @@
       }
     },
     "skills": {
-      "path": {
-        "darwin": "$HOME/.codex/skills",
-        "linux": "$HOME/.codex/skills",
-        "win32": "%USERPROFILE%\\.codex\\skills"
-      },
-      "method": "symlink"
+      "path": "$HOME/.agents/skills",
+      "method": "native",
+      "_source": "https://developers.openai.com/codex/"
     },
-    "instructions": {
-      "path": {
-        "darwin": "$HOME/.codex/AGENTS.md",
-        "linux": "$HOME/.codex/AGENTS.md",
-        "win32": "%USERPROFILE%\\.codex\\AGENTS.md"
-      },
-      "method": "symlink"
-    }
+    "instructions": "native"
   },
 
   "cursor": {
@@ -209,13 +200,11 @@
       }
     },
     "skills": {
-      "path": {
-        "darwin": "$HOME/.cursor/skills",
-        "linux": "$HOME/.cursor/skills",
-        "win32": "%USERPROFILE%\\.cursor\\skills"
-      },
-      "method": "symlink"
-    }
+      "path": "$HOME/.agents/skills",
+      "method": "native",
+      "_source": "https://cursor.com/docs/context/skills"
+    },
+    "instructions": "native"
   },
 
   "vibe": {
@@ -252,15 +241,10 @@
         "darwin": "$HOME/.vibe/skills",
         "linux": "$HOME/.vibe/skills"
       },
-      "method": "symlink"
+      "method": "symlink",
+      "_source": "https://github.com/mistralai/mistral-vibe"
     },
-    "instructions": {
-      "path": {
-        "darwin": "$HOME/.vibe/AGENTS.md",
-        "linux": "$HOME/.vibe/AGENTS.md"
-      },
-      "method": "symlink"
-    }
+    "instructions": "native"
   },
 
   "windsurf": {
@@ -294,7 +278,9 @@
         "linux": "$HOME/.codeium/windsurf/skills",
         "win32": "%USERPROFILE%\\.codeium\\windsurf\\skills"
       },
-      "method": "symlink"
-    }
+      "method": "symlink",
+      "_source": "https://docs.windsurf.com/"
+    },
+    "instructions": "native"
   }
 }

@@ -21,10 +21,8 @@ import {
   type ResolvedServer,
   type ResolvedConfig,
 } from "../lib/resolver";
-import { ensureProviderAgentsMd } from "../lib/instructions";
 import { fetchRemotePolicy, fetchRemoteMcpConfig, mergeRemoteMcp } from "../lib/remote";
 import {
-  HookProviderIdSchema,
   type AgentConfig,
   type McpConfig,
   type Policy,
@@ -281,10 +279,9 @@ function syncProviderPermissions(
 
 function syncProviderHooks(provider: Provider, policy: Policy | null, dryRun: boolean): void {
   if (!isInstalled(provider.detectCommand)) return;
-  
-  const hookProvider = HookProviderIdSchema.safeParse(provider.id);
-  if (!hookProvider.success) return;
-  const result = syncPolicyHooks(hookProvider.data, policy, dryRun);
+  if (!provider.hooks) return;
+
+  const result = syncPolicyHooks(provider, policy, dryRun);
   
   if (result.action === "skipped") return;
   
@@ -306,63 +303,21 @@ function syncProviderHooks(provider: Provider, policy: Policy | null, dryRun: bo
 function syncPermissions(providers: Provider[], policy: Policy | null, dryRun: boolean): void {
   const allow = policy?.tools?.allow ?? [];
   const deny  = policy?.tools?.deny  ?? [];
-  if (allow.length + deny.length === 0) return;
+  const hasToolPolicy = allow.length + deny.length > 0;
+  const touchesPolicy = providers.some(
+    (p) => p.hooks !== undefined || (hasToolPolicy && p.permissionsPath !== undefined),
+  );
+  if (!touchesPolicy && !hasToolPolicy) return;
 
-  console.log(`\n${bold("── Permissions ─────────────────────────────────────────────")}`);
+  console.log(`\n${bold("── Policy → providers ──────────────────────────────────────")}`);
   for (const provider of providers) {
+    if (!provider.hooks && !(hasToolPolicy && provider.permissionsPath)) continue;
+
     console.log(`\n  ${bold(provider.displayName)}`);
-    syncProviderPermissions(provider, allow, deny, dryRun);
+    if (hasToolPolicy) {
+      syncProviderPermissions(provider, allow, deny, dryRun);
+    }
     syncProviderHooks(provider, policy, dryRun);
-  }
-}
-
-function syncInstructionsToProviders(
-  providers: Provider[],
-  agentsDir: string,
-  dryRun: boolean,
-): void {
-  const source = join(agentsDir, "AGENTS.md");
-  if (!existsSync(source)) {
-    info("No ~/.agents/AGENTS.md — skipping AGENTS.md instruction sync");
-    return;
-  }
-
-  console.log(`\n${bold("── AGENTS.md ───────────────────────────────────────────────")}`);
-
-  for (const provider of providers) {
-    if (!provider.instructions || !isInstalled(provider.detectCommand)) continue;
-
-    const platformPath = platformStringPath(provider.instructions.path, currentPlatformKey());
-    const target = expandHome(platformPath);
-    if (!target) continue;
-
-    const targetHint = dim(`(${target})`);
-    console.log(`\n  ${bold(provider.displayName)}  ${targetHint}`);
-
-    if (dryRun) {
-      info(`[dry-run] Would ${provider.instructions.method} ${source} → ${target}`);
-      continue;
-    }
-
-    try {
-      const action = ensureProviderAgentsMd(source, target, provider.instructions.method, dryRun);
-      switch (action) {
-        case "linked":
-          ok(`linked AGENTS.md`);
-          break;
-        case "refreshed":
-          ok(`refreshed AGENTS.md link`);
-          break;
-        case "skipped":
-          info("unchanged");
-          break;
-        case "blocked":
-          warn(`skipped (existing file — move content to ${source} and remove ${target} to symlink)`);
-          break;
-      }
-    } catch (e) {
-      err(`failed: ${e instanceof Error ? e.message : String(e)}`);
-    }
   }
 }
 
@@ -652,10 +607,6 @@ async function runSyncCommand(syncOpts: SyncOpts): Promise<void> {
     const configToSync = syncOpts.all ? mcpConfig : filterGlobal(mcpConfig);
     const { resolved, allMissing } = await resolveAll(configToSync, userConfig.paths);
     await syncMcpServers(enabledProviders, resolved, allMissing, syncOpts.withProxy, syncOpts.dryRun);
-  }
-
-  if (!syncOpts.mcpOnly) {
-    syncInstructionsToProviders(enabledProviders, agentsDir, syncOpts.dryRun);
   }
 
   syncPermissions(enabledProviders, policy, syncOpts.dryRun);
