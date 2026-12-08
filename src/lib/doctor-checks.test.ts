@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { oldClaudeWarning, suppressorWarning } from "./doctor-checks";
@@ -12,15 +12,13 @@ describe("suppressorWarning", () => {
   });
 
   test("returns null when AGENTS.md is missing", () => {
-    const root = join(tmpdir(), `vakt-doc-${Date.now()}`);
-    mkdirSync(root);
+    const root = mkdtempSync(join(tmpdir(), "vakt-doc-"));
     dirs.push(root);
     expect(suppressorWarning(root)).toBeNull();
   });
 
   test("flags CLAUDE.md in project root", () => {
-    const root = join(tmpdir(), `vakt-doc-${Date.now()}`);
-    mkdirSync(root);
+    const root = mkdtempSync(join(tmpdir(), "vakt-doc-"));
     dirs.push(root);
     writeFileSync(join(root, "AGENTS.md"), "# agents");
     writeFileSync(join(root, "CLAUDE.md"), "# claude");
