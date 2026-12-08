@@ -5,7 +5,23 @@ import { resolveCommandOnPath } from "./safe-exec";
 
 const MIN_CLAUDE = { major: 2, minor: 1, patch: 281 };
 const SUPPRESSORS = ["CLAUDE.md", "CLAUDE.local.md"] as const;
-const VERSION_RE = /\d+\.\d+\.\d+/;
+
+function isDigit(ch: string): boolean {
+  return ch >= "0" && ch <= "9";
+}
+
+function readDecimalField(text: string, start: number): { value: number; next: number } | null {
+  let index = start;
+  let value = 0;
+  let ch = text.charAt(index);
+  if (!isDigit(ch)) return null;
+  while (isDigit(ch)) {
+    value = value * 10 + Number(ch);
+    index += 1;
+    ch = text.charAt(index);
+  }
+  return { value, next: index };
+}
 
 function suppressorHit(dir: string): string | null {
   for (const name of SUPPRESSORS) {
@@ -36,14 +52,17 @@ export function suppressorWarning(projectRoot: string): string | null {
 }
 
 function parseSemver(text: string): { major: number; minor: number; patch: number } | null {
-  const match = VERSION_RE.exec(text.trim());
-  if (!match) return null;
-  const parts = match[0].split(".");
-  const major = Number(parts[0]);
-  const minor = Number(parts[1]);
-  const patch = Number(parts[2]);
-  if (!Number.isFinite(major) || !Number.isFinite(minor) || !Number.isFinite(patch)) return null;
-  return { major, minor, patch };
+  const trimmed = text.trim();
+  for (let scan = 0; scan < trimmed.length; scan += 1) {
+    const major = readDecimalField(trimmed, scan);
+    if (!major || trimmed.charAt(major.next) !== ".") continue;
+    const minor = readDecimalField(trimmed, major.next + 1);
+    if (!minor || trimmed.charAt(minor.next) !== ".") continue;
+    const patch = readDecimalField(trimmed, minor.next + 1);
+    if (!patch) continue;
+    return { major: major.value, minor: minor.value, patch: patch.value };
+  }
+  return null;
 }
 
 function tooOld(major: number, minor: number, patch: number): boolean {

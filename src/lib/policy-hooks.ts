@@ -73,7 +73,7 @@ function isVaktCommand(cmd: string): boolean {
 
 /** Shell-safe command token for Claude settings.json hook handlers. */
 export function quoteHookScriptCommand(hookPath: string): string {
-  const escaped = hookPath.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  const escaped = hookPath.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
   return `"${escaped}"`;
 }
 
