@@ -37,6 +37,6 @@ EOF
   local settings="$HOME/.claude/settings.json"
   [ -f "$settings" ]
 
-  run bun "$TEST_DIR/assert-claude-nested-hooks.ts" "$settings"
+  run bun "${BATS_TEST_DIRNAME}/assert-claude-nested-hooks.ts" "$settings"
   [ "$status" -eq 0 ]
 }
