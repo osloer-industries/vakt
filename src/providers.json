@@ -32,15 +32,9 @@
       }
     },
     "skills": {
-      "path": {
-        "darwin": "$HOME/.config/opencode/skills",
-        "linux": "$HOME/.config/opencode/skills",
-        "win32": "%USERPROFILE%\\.config\\opencode\\skills"
-      },
-      "method": "symlink",
-      "_source": "https://opencode.ai/docs/"
-    },
-    "instructions": "native"
+      "path": "$HOME/.agents/skills",
+      "method": "native"
+    }
   },
 
   "claude": {
@@ -82,22 +76,9 @@
         "linux": "$HOME/.claude/skills",
         "win32": "%USERPROFILE%\\.claude\\skills"
       },
-      "method": "symlink",
-      "_source": "https://code.claude.com/docs/en/skills"
+      "method": "symlink"
     },
-    "instructions": "native",
-    "hooks": {
-      "configPath": {
-        "darwin": "$HOME/.claude/settings.json",
-        "linux": "$HOME/.claude/settings.json",
-        "win32": "%USERPROFILE%\\.claude\\settings.json"
-      },
-      "format": "claude-settings-hooks",
-      "events": {
-        "userPromptSubmit": "UserPromptSubmit"
-      },
-      "_source": "https://code.claude.com/docs/en/hooks"
-    },
+    "policyHooks": true,
     "permissionsPath": {
       "darwin": "$HOME/.claude/settings.json",
       "linux": "$HOME/.claude/settings.json",
@@ -133,10 +114,8 @@
     },
     "skills": {
       "path": "$HOME/.agents/skills",
-      "method": "native",
-      "_source": "https://geminicli.com/docs/"
-    },
-    "instructions": "native"
+      "method": "native"
+    }
   },
 
   "codex": {
@@ -166,10 +145,8 @@
     },
     "skills": {
       "path": "$HOME/.agents/skills",
-      "method": "native",
-      "_source": "https://developers.openai.com/codex/"
-    },
-    "instructions": "native"
+      "method": "native"
+    }
   },
 
   "cursor": {
@@ -201,10 +178,8 @@
     },
     "skills": {
       "path": "$HOME/.agents/skills",
-      "method": "native",
-      "_source": "https://cursor.com/docs/context/skills"
-    },
-    "instructions": "native"
+      "method": "native"
+    }
   },
 
   "vibe": {
@@ -237,14 +212,9 @@
       }
     },
     "skills": {
-      "path": {
-        "darwin": "$HOME/.vibe/skills",
-        "linux": "$HOME/.vibe/skills"
-      },
-      "method": "symlink",
-      "_source": "https://github.com/mistralai/mistral-vibe"
-    },
-    "instructions": "native"
+      "path": "$HOME/.agents/skills",
+      "method": "native"
+    }
   },
 
   "windsurf": {
@@ -273,14 +243,8 @@
       }
     },
     "skills": {
-      "path": {
-        "darwin": "$HOME/.codeium/windsurf/skills",
-        "linux": "$HOME/.codeium/windsurf/skills",
-        "win32": "%USERPROFILE%\\.codeium\\windsurf\\skills"
-      },
-      "method": "symlink",
-      "_source": "https://docs.windsurf.com/"
-    },
-    "instructions": "native"
+      "path": "$HOME/.agents/skills",
+      "method": "native"
+    }
   }
 }

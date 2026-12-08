@@ -43,14 +43,10 @@ Configure once. Sync everywhere. Rotate a key in one place. Audit everything.
 
 ## What vakt does vs. open standards
 
-| Concern | Standard | vakt |
-| --- | --- | --- |
-| Instructions | [AGENTS.md](https://agents.md/) (AAIF) | None — tools read it natively; `vakt doctor` warns about Claude suppressors |
-| Skills | [Agent Skills](https://agentskills.io) (`~/.agents/skills/`, `.agents/skills/`) | Symlink bridge **only for Claude Code**; native elsewhere |
-| MCP protocol | MCP | None |
-| MCP client configs, secrets, policy, proxy, audit, sandboxes | per-tool files | **Core** |
-| Hook wiring (policy context) | none in Agent Plugins 1.0 | Claude Code `settings.json` nested hooks only (documented tools) |
-| Commands, subagents, rules | none | Out of scope |
+vakt syncs MCP configs, secrets, policy, proxy, audit, and sandboxes. It does **not** bridge
+[AGENTS.md](https://agents.md/) — use `vakt doctor` for Claude suppressor warnings. Skills: symlink bridge
+**only for Claude Code**; other providers read `~/.agents/skills/` natively. Claude policy context uses nested
+hooks in `~/.claude/settings.json` ([hooks docs](https://code.claude.com/docs/en/hooks)).
 
 ---
 
@@ -657,9 +653,9 @@ vakt daemon status               Show daemon and server process status
 | **Cursor** | `~/.cursor/mcp.json` | native (`~/.agents/skills/`) |
 | **Gemini CLI** | `~/.gemini/settings.json` | native (`~/.agents/skills/`) |
 | **Codex** | `~/.codex/config.toml` | native (`~/.agents/skills/`) |
-| **OpenCode** | `~/.config/opencode/opencode.json` | `~/.config/opencode/skills/` (symlink) |
-| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` | `~/.codeium/windsurf/skills/` (symlink) |
-| **Mistral Vibe** | `~/.vibe/config.toml` | `~/.vibe/skills/` (symlink) |
+| **OpenCode** | `~/.config/opencode/opencode.json` | native (`~/.agents/skills/`) |
+| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` | native (`~/.agents/skills/`) |
+| **Mistral Vibe** | `~/.vibe/config.toml` | native (`~/.agents/skills/`) |
 
 New provider? Add an entry to `providers.json`. No code changes required.
 

@@ -262,26 +262,9 @@ export const ProviderSchema = z
     skills: z.object({
       path: z.union([z.string(), PlatformStringMapSchema]),
       method: z.enum(["symlink", "native"]),
-      /** Doc URL for skills discovery — required when method is native or symlink. */
-      _source: z.string().optional(),
     }),
-    /**
-     * How the tool loads project instructions. vakt does not bridge AGENTS.md (see `vakt doctor`).
-     */
-    instructions: z.enum(["native", "bridge"]).optional(),
-    /**
-     * Native hook config targets for policy context injection. Only documented formats are listed.
-     */
-    hooks: z
-      .object({
-        configPath: PlatformStringMapSchema,
-        format: z.enum(["claude-settings-hooks"]),
-        events: z.object({
-          userPromptSubmit: z.string(),
-        }),
-        _source: z.string(),
-      })
-      .optional(),
+    /** Claude only: inject policy context via nested hooks in settings.json */
+    policyHooks: z.literal(true).optional(),
     /**
      * Path to the provider's native permissions config file, keyed by platform.
      * When present and policy.tools is non-empty, vakt sync writes a managed

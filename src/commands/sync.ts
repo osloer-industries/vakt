@@ -279,7 +279,7 @@ function syncProviderPermissions(
 
 function syncProviderHooks(provider: Provider, policy: Policy | null, dryRun: boolean): void {
   if (!isInstalled(provider.detectCommand)) return;
-  if (!provider.hooks) return;
+  if (!provider.policyHooks) return;
 
   const result = syncPolicyHooks(provider, policy, dryRun);
   
@@ -305,13 +305,13 @@ function syncPermissions(providers: Provider[], policy: Policy | null, dryRun: b
   const deny  = policy?.tools?.deny  ?? [];
   const hasToolPolicy = allow.length + deny.length > 0;
   const touchesPolicy = providers.some(
-    (p) => p.hooks !== undefined || (hasToolPolicy && p.permissionsPath !== undefined),
+    (p) => p.policyHooks !== undefined || (hasToolPolicy && p.permissionsPath !== undefined),
   );
   if (!touchesPolicy && !hasToolPolicy) return;
 
   console.log(`\n${bold("── Policy → providers ──────────────────────────────────────")}`);
   for (const provider of providers) {
-    if (!provider.hooks && !(hasToolPolicy && provider.permissionsPath)) continue;
+    if (!provider.policyHooks && !(hasToolPolicy && provider.permissionsPath)) continue;
 
     console.log(`\n  ${bold(provider.displayName)}`);
     if (hasToolPolicy) {

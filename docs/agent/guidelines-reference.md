@@ -129,7 +129,7 @@ Update this table when adding or shipping commands.
 | --------- | --------- | ----------- |
 | Initialization | `vakt init` | `commands/init.ts` |
 | Sync to providers | `vakt sync [--dry-run] [--mcp-only] [--skills-only]` | `commands/sync.ts`, `lib/resolver.ts` |
-| Instruction checks | `vakt doctor [project...] [--strict]` | `commands/doctor.ts`, `lib/instruction-checks.ts` |
+| Instruction checks | `vakt doctor [project...] [--strict]` | `commands/doctor.ts` |
 | Add MCP server | `vakt add-server <name> <cmd> [args]` | `commands/add-server.ts`, `lib/registry.ts` |
 | Add skill | `vakt add-skill <path>` | `commands/add-skill.ts` |
 | Config | `vakt config [get\|set\|list]` | `commands/config.ts` |

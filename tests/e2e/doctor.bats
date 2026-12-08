@@ -15,7 +15,7 @@ teardown() {
 @test "doctor exits 0 with no findings in empty workspace" {
   run vakt doctor
   [ "$status" -eq 0 ]
-  [[ "$output" == *"No instruction issues"* ]]
+  [[ "$output" == *"No AGENTS.md issues"* ]]
 }
 
 @test "doctor warns on CLAUDE.md suppressor" {
