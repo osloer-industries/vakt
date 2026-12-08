@@ -45,6 +45,25 @@ function findSuppressorWarnings(projectRoot: string): string[] {
   return [];
 }
 
+const CLAUDE_VERSION_RE = /\d+\.\d+\.\d+/;
+
+function parseClaudeSemver(text: string): { major: number; minor: number; patch: number } | null {
+  const match = CLAUDE_VERSION_RE.exec(text.trim());
+  if (!match) return null;
+  const parts = match[0].split(".");
+  const major = Number(parts[0]);
+  const minor = Number(parts[1]);
+  const patch = Number(parts[2]);
+  if (!Number.isFinite(major) || !Number.isFinite(minor) || !Number.isFinite(patch)) return null;
+  return { major, minor, patch };
+}
+
+function belowMinClaudeVersion(major: number, minor: number, patch: number): boolean {
+  return major < MIN_CLAUDE.major
+    || (major === MIN_CLAUDE.major && minor < MIN_CLAUDE.minor)
+    || (major === MIN_CLAUDE.major && minor === MIN_CLAUDE.minor && patch < MIN_CLAUDE.patch);
+}
+
 function claudeVersionWarnings(): string[] {
   const bin = resolveCommandOnPath("claude");
   if (!bin) {
@@ -54,18 +73,13 @@ function claudeVersionWarnings(): string[] {
   if (result.status !== 0) {
     return ["Could not verify Claude Code version (claude --version failed)"];
   }
-  const match = /(\d+)\.(\d+)\.(\d+)/.exec(result.stdout ?? result.stderr ?? "");
-  if (!match?.[1] || !match[2] || !match[3]) {
+  const parsed = parseClaudeSemver(result.stdout ?? result.stderr ?? "");
+  if (!parsed) {
     return ["Could not verify Claude Code version (unrecognized claude --version output)"];
   }
-  const major = Number(match[1]);
-  const minor = Number(match[2]);
-  const patch = Number(match[3]);
-  if (major < MIN_CLAUDE.major
-    || (major === MIN_CLAUDE.major && minor < MIN_CLAUDE.minor)
-    || (major === MIN_CLAUDE.major && minor === MIN_CLAUDE.minor && patch < MIN_CLAUDE.patch)) {
+  if (belowMinClaudeVersion(parsed.major, parsed.minor, parsed.patch)) {
     return [
-      `Claude Code ${major}.${minor}.${patch} may not read AGENTS.md natively (need ≥ ${MIN_CLAUDE.major}.${MIN_CLAUDE.minor}.${MIN_CLAUDE.patch})`,
+      `Claude Code ${parsed.major}.${parsed.minor}.${parsed.patch} may not read AGENTS.md natively (need ≥ ${MIN_CLAUDE.major}.${MIN_CLAUDE.minor}.${MIN_CLAUDE.patch})`,
     ];
   }
   return [];

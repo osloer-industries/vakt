@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
+import { AGENTS_DIR } from "../../src/lib/config";
 import { ClaudeSettingsForPolicyHooksSchema } from "../../src/lib/schemas";
+import { resolveReadableFile, userPathRoots } from "../../src/lib/safe-input";
 import { parseJsonUnknown } from "../../src/lib/type-guards";
 
 const settingsPath = process.argv[2];
@@ -8,8 +10,9 @@ if (!settingsPath) {
   process.exit(2);
 }
 
+const safePath = resolveReadableFile(settingsPath, userPathRoots(AGENTS_DIR));
 const doc = ClaudeSettingsForPolicyHooksSchema.parse(
-  parseJsonUnknown(readFileSync(settingsPath, "utf8")),
+  parseJsonUnknown(readFileSync(safePath, "utf8")),
 );
 
 const groups = doc.hooks?.UserPromptSubmit;
