@@ -11,7 +11,7 @@ export default {
   tsconfigFile: "tsconfig.json",
   mutate: ["src/**/*.ts", "!src/**/*.test.ts"],
   coverageAnalysis: "perTest",
-  // SonarJS lane (packages/eslint-sonarjs) is not part of the root bun install; gate-self tests need it in the sandbox.
+  // gate-self.test.ts exercises the SonarJS lane; install it in each sandbox (ADR 0006).
   buildCommand: "bun run lint:sonarjs:install",
   ignoreStatic: true,
   concurrency: 4,
