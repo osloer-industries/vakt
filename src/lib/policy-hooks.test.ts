@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "fs";
 import { join } from "path";
-import { syncPolicyHooks } from "./policy-hooks";
+import { quoteHookScriptCommand, syncPolicyHooks } from "./policy-hooks";
 import { loadProviders } from "./config";
 import { expectDefined } from "./test-assert";
 import { isRecord, parseJsonUnknown } from "./type-guards";
@@ -78,6 +78,24 @@ describe("syncPolicyHooks (Claude nested settings)", () => {
     if (!handler) throw new Error("bad handler");
     expect(handler.type).toBe("command");
     expect(String(handler.command)).toContain("vakt-policy.sh");
+  });
+
+  it("quotes hook paths that contain spaces in settings.json command", () => {
+    expect(quoteHookScriptCommand("/Users/Jane Doe/.claude/hooks/vakt-policy.sh")).toBe(
+      '"/Users/Jane Doe/.claude/hooks/vakt-policy.sh"',
+    );
+  });
+
+  it("replaces malformed hooks in existing settings without throwing", () => {
+    const dir = join(TEST_HOME, ".claude");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      join(dir, "settings.json"),
+      JSON.stringify({ hooks: { UserPromptSubmit: [{}] } }) + "\n",
+    );
+    expect(() => syncPolicyHooks(claude, policyWithTools, false)).not.toThrow();
+    const settings = readSettingsJson(join(dir, "settings.json"));
+    expect(JSON.stringify(settings)).toContain("vakt-policy.sh");
   });
 
   it("merges with existing permissions and removes vakt hook when policy clears", () => {

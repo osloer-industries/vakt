@@ -532,6 +532,51 @@ export const DaemonStatusDataSchema = z.object({
   ),
 });
 
+// ── Claude policy hooks (settings.json) ─────────────────────────────────────
+
+export const PolicyHookResultActionSchema = z.enum([
+  "created",
+  "updated",
+  "removed",
+  "skipped",
+  "dry-run",
+]);
+
+export type PolicyHookResultAction = z.infer<typeof PolicyHookResultActionSchema>;
+
+export interface PolicyHookResult {
+  written: boolean;
+  path: string;
+  action: PolicyHookResultAction;
+}
+
+export const ClaudeCommandHookHandlerSchema = z.object({
+  type: z.literal("command"),
+  command: z.string(),
+});
+
+export const ClaudeHookMatcherGroupSchema = z.object({
+  matcher: z.string().optional(),
+  hooks: z.array(ClaudeCommandHookHandlerSchema),
+});
+
+export const ClaudeSettingsHooksSchema = z.record(z.string(), z.array(ClaudeHookMatcherGroupSchema));
+
+/** Subset of ~/.claude/settings.json validated before vakt merges policy hooks. */
+export const ClaudeSettingsForPolicyHooksSchema = z
+  .object({
+    hooks: ClaudeSettingsHooksSchema.optional(),
+  })
+  .passthrough();
+
+export type ClaudeSettingsForPolicyHooks = z.infer<typeof ClaudeSettingsForPolicyHooksSchema>;
+
+export const DoctorCommandOptionsSchema = z.object({
+  strict: z.boolean().optional(),
+});
+
+export type DoctorCommandOptions = z.infer<typeof DoctorCommandOptionsSchema>;
+
 // ── JSON-RPC (stdio MCP transport) ────────────────────────────────────────────
 
 export const JsonRpcFrameSchema = z.object({

@@ -37,15 +37,6 @@ EOF
   local settings="$HOME/.claude/settings.json"
   [ -f "$settings" ]
 
-  run python3 - "$settings" << 'PY'
-import json, sys
-with open(sys.argv[1]) as f:
-    doc = json.load(f)
-hooks = doc.get("hooks", {}).get("UserPromptSubmit", [])
-assert hooks, "missing UserPromptSubmit hooks"
-handler = hooks[0]["hooks"][0]
-assert handler.get("type") == "command"
-assert "vakt-policy.sh" in handler.get("command", "")
-PY
+  run bun "$TEST_DIR/assert-claude-nested-hooks.ts" "$settings"
   [ "$status" -eq 0 ]
 }

@@ -2,38 +2,47 @@ import { chmodSync, existsSync, readFileSync, mkdirSync, unlinkSync } from "node
 import { dirname, join } from "node:path";
 import { expandHome } from "./config";
 import { writeUtf8FileAtomic } from "./atomic-write";
-import type { Policy, Provider, ToolPermission } from "./schemas";
+import type {
+  ClaudeSettingsForPolicyHooks,
+  Policy,
+  PolicyHookResult,
+  Provider,
+  ToolPermission,
+} from "./schemas";
+import { ClaudeSettingsForPolicyHooksSchema } from "./schemas";
 import { serializeToolPermission } from "./permissions";
 import { isRecord, parseJsonUnknown, platformStringPath, currentPlatformKey } from "./type-guards";
 
 const VAKT_HOOK_SCRIPT = "vakt-policy.sh";
 const CLAUDE_USER_PROMPT_EVENT = "UserPromptSubmit";
 
-export interface HookResult {
-  written: boolean;
-  path: string;
-  action: "created" | "updated" | "removed" | "skipped" | "dry-run";
-}
-
-type SettingsDoc = Record<string, unknown> & {
-  hooks?: Record<string, { hooks: { type: string; command: string }[] }[]>;
-};
-
 function hookScriptPath(): string {
   return join(expandHome("~/.claude"), "hooks", VAKT_HOOK_SCRIPT);
 }
 
-function readSettings(path: string): SettingsDoc {
+function parseClaudeSettings(raw: unknown): ClaudeSettingsForPolicyHooks {
+  const parsed = ClaudeSettingsForPolicyHooksSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  if (isRecord(raw)) {
+    const rest = { ...raw };
+    delete rest.hooks;
+    const withoutHooks = ClaudeSettingsForPolicyHooksSchema.safeParse(rest);
+    if (withoutHooks.success) return withoutHooks.data;
+  }
+  return {};
+}
+
+function readSettings(path: string): ClaudeSettingsForPolicyHooks {
   if (!existsSync(path)) return {};
   try {
     const raw = parseJsonUnknown(readFileSync(path, "utf-8"));
-    return isRecord(raw) ? { ...raw } : {};
+    return parseClaudeSettings(raw);
   } catch {
     return {};
   }
 }
 
-function writeSettings(path: string, doc: SettingsDoc): void {
+function writeSettings(path: string, doc: ClaudeSettingsForPolicyHooks): void {
   writeUtf8FileAtomic(path, JSON.stringify(doc, null, 2) + "\n");
 }
 
@@ -62,7 +71,12 @@ function isVaktCommand(cmd: string): boolean {
   return cmd.includes(VAKT_HOOK_SCRIPT);
 }
 
-function mergeHook(doc: SettingsDoc, command: string): SettingsDoc {
+/** Shell-safe command token for Claude settings.json hook handlers. */
+export function quoteHookScriptCommand(hookPath: string): string {
+  return `"${hookPath.replaceAll("\\", "\\\\").replaceAll('"', String.raw`\"`)}"`;
+}
+
+function mergeHook(doc: ClaudeSettingsForPolicyHooks, command: string): ClaudeSettingsForPolicyHooks {
   const hooks = doc.hooks ? { ...doc.hooks } : {};
   const groups = [...(hooks[CLAUDE_USER_PROMPT_EVENT] ?? [])];
   let added = false;
@@ -81,7 +95,7 @@ function mergeHook(doc: SettingsDoc, command: string): SettingsDoc {
   return { ...doc, hooks };
 }
 
-function removeHook(doc: SettingsDoc): SettingsDoc {
+function removeHook(doc: ClaudeSettingsForPolicyHooks): ClaudeSettingsForPolicyHooks {
   if (!doc.hooks?.[CLAUDE_USER_PROMPT_EVENT]) return doc;
   const hooks = { ...doc.hooks };
   const cleaned = (hooks[CLAUDE_USER_PROMPT_EVENT] ?? [])
@@ -122,7 +136,7 @@ function clearPolicyHooks(
   settingsPath: string,
   hookPath: string,
   dryRun: boolean,
-): HookResult {
+): PolicyHookResult {
   if (!existsSync(hookPath) && !existsSync(settingsPath)) {
     if (!dryRun) purgeLegacyHooksJson();
     return { written: false, path: settingsPath, action: "skipped" };
@@ -144,17 +158,20 @@ function installPolicyHooks(
   hookPath: string,
   allow: ToolPermission[],
   deny: ToolPermission[],
-): HookResult {
+): PolicyHookResult {
   const existed = existsSync(hookPath);
   mkdirSync(dirname(hookPath), { recursive: true });
   writeUtf8FileAtomic(hookPath, hookShellScript(policyContext(allow, deny)));
   chmodSync(hookPath, 0o755);
   purgeLegacyHooksJson();
-  writeSettings(settingsPath, mergeHook(readSettings(settingsPath), hookPath));
+  writeSettings(
+    settingsPath,
+    mergeHook(readSettings(settingsPath), quoteHookScriptCommand(hookPath)),
+  );
   return { written: true, path: hookPath, action: existed ? "updated" : "created" };
 }
 
-export function syncPolicyHooks(provider: Provider, policy: Policy | null, dryRun: boolean): HookResult {
+export function syncPolicyHooks(provider: Provider, policy: Policy | null, dryRun: boolean): PolicyHookResult {
   if (!provider.policyHooks || provider.id !== "claude") {
     return { written: false, path: "", action: "skipped" };
   }

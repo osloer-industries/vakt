@@ -10,6 +10,7 @@ import { promptBoolean } from "../lib/prompt";
 import { loadPolicy } from "../lib/policy";
 import { makePermissionsAdapter } from "../lib/permissions";
 import { syncPolicyHooks } from "../lib/policy-hooks";
+import { resolveCommandOnPath } from "../lib/safe-exec";
 import { AuditStore } from "../lib/audit";
 import {
   resolveAll,
@@ -82,18 +83,8 @@ const warn = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
 const info = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
 const err = (s: string) => console.log(`  ${red("✗")}  ${s}`);
 
-function resolveCmd(cmd: string): string | null {
-  // Use absolute paths for system lookup tools to avoid PATH-based resolution
-  const lookup = process.platform === "win32"
-    ? String.raw`C:\Windows\System32\where.exe`
-    : "/usr/bin/which";
-  const result = spawnSync(lookup, [cmd], { encoding: "utf-8" }); // NOSONAR — uses absolute path for lookup command
-  if (result.status !== 0) return null;
-  return result.stdout.trim().split("\n")[0]?.trim() ?? null;
-}
-
 function isInstalled(cmd: string): boolean {
-  return resolveCmd(cmd) !== null;
+  return resolveCommandOnPath(cmd) !== null;
 }
 
 function syncSingleServer(
@@ -126,7 +117,7 @@ function syncViaCliProvider(
   dryRun: boolean,
 ): void {
   if (dryRun) { info(`[dry-run] Would run claude mcp add/remove`); return; }
-  const claudeBin = resolveCmd("claude");
+  const claudeBin = resolveCommandOnPath("claude");
   if (!claudeBin) { warn("claude not found, skipping CLI sync"); return; }
 
   let existing: string[] = [];

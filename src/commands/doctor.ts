@@ -3,7 +3,8 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { AGENTS_DIR, expandHome, loadAgentConfig } from "../lib/config";
-import { requireExecutable } from "../lib/safe-exec";
+import { resolveCommandOnPath } from "../lib/safe-exec";
+import type { DoctorCommandOptions } from "../lib/schemas";
 
 const MIN_CLAUDE = { major: 2, minor: 1, patch: 281 };
 
@@ -44,25 +45,30 @@ function findSuppressorWarnings(projectRoot: string): string[] {
   return [];
 }
 
-function claudeVersionWarning(): string | null {
-  try {
-    const bin = requireExecutable("claude");
-    const result = spawnSync(bin, ["--version"], { encoding: "utf-8" });
-    if (result.status !== 0) return null;
-    const match = /(\d+)\.(\d+)\.(\d+)/.exec(result.stdout ?? result.stderr ?? "");
-    if (!match?.[1] || !match[2] || !match[3]) return null;
-    const major = Number(match[1]);
-    const minor = Number(match[2]);
-    const patch = Number(match[3]);
-    if (major < MIN_CLAUDE.major
-      || (major === MIN_CLAUDE.major && minor < MIN_CLAUDE.minor)
-      || (major === MIN_CLAUDE.major && minor === MIN_CLAUDE.minor && patch < MIN_CLAUDE.patch)) {
-      return `Claude Code ${major}.${minor}.${patch} may not read AGENTS.md natively (need ≥ ${MIN_CLAUDE.major}.${MIN_CLAUDE.minor}.${MIN_CLAUDE.patch})`;
-    }
-  } catch {
-    return null;
+function claudeVersionWarnings(): string[] {
+  const bin = resolveCommandOnPath("claude");
+  if (!bin) {
+    return ["Could not verify Claude Code version (claude not found on PATH)"];
   }
-  return null;
+  const result = spawnSync(bin, ["--version"], { encoding: "utf-8" });
+  if (result.status !== 0) {
+    return ["Could not verify Claude Code version (claude --version failed)"];
+  }
+  const match = /(\d+)\.(\d+)\.(\d+)/.exec(result.stdout ?? result.stderr ?? "");
+  if (!match?.[1] || !match[2] || !match[3]) {
+    return ["Could not verify Claude Code version (unrecognized claude --version output)"];
+  }
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  const patch = Number(match[3]);
+  if (major < MIN_CLAUDE.major
+    || (major === MIN_CLAUDE.major && minor < MIN_CLAUDE.minor)
+    || (major === MIN_CLAUDE.major && minor === MIN_CLAUDE.minor && patch < MIN_CLAUDE.patch)) {
+    return [
+      `Claude Code ${major}.${minor}.${patch} may not read AGENTS.md natively (need ≥ ${MIN_CLAUDE.major}.${MIN_CLAUDE.minor}.${MIN_CLAUDE.patch})`,
+    ];
+  }
+  return [];
 }
 
 function projectRoots(paths: Record<string, string>, extra: string[]): string[] {
@@ -93,7 +99,7 @@ export function registerDoctor(program: Command): void {
     .description("Warn when Claude Code setup silences AGENTS.md")
     .argument("[project...]", "Extra project roots to scan")
     .option("--strict", "Exit 1 when any warning is reported")
-    .action((projects: string[], opts: { strict?: boolean }) => {
+    .action((projects: string[], opts: DoctorCommandOptions) => {
       if (!existsSync(join(AGENTS_DIR, "config.json"))) {
         console.error("Run 'vakt init' first");
         process.exit(1);
@@ -104,8 +110,7 @@ export function registerDoctor(program: Command): void {
       for (const root of projectRoots(config.paths, projects)) {
         warnings.push(...findSuppressorWarnings(root));
       }
-      const version = claudeVersionWarning();
-      if (version) warnings.push(version);
+      warnings.push(...claudeVersionWarnings());
 
       console.log();
       console.log("vakt doctor");
