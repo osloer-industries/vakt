@@ -25,8 +25,8 @@ teardown() {
   "default": "allow",
   "registryPolicy": "allow-unverified",
   "tools": {
-    "allow": [{ "tool": "Read" }],
-    "deny": [{ "tool": "WebSearch" }]
+    "allow": ["Read"],
+    "deny": ["WebSearch"]
   }
 }
 EOF
