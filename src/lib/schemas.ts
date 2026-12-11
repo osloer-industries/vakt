@@ -499,6 +499,39 @@ export type SyncEventRow = z.infer<typeof SyncEventRowSchema>;
 export type SandboxSessionRow = z.infer<typeof SandboxSessionRowSchema>;
 export type RoutingEventRow = z.infer<typeof RoutingEventRowSchema>;
 
+// ── RTK (token compression) ───────────────────────────────────────────────────
+
+export interface RtkRunProcessOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+  stdin?: string;
+}
+
+export interface RtkRunProcessResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
+
+export interface RtkWrapOptions {
+  command: string;
+  args?: string[];
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+export interface RtkWrapResult extends RtkRunProcessResult {
+  tokenSavings?: number;
+}
+
+export interface AuditExportCommandOptions {
+  since?: string;
+  limit?: string;
+  compressRtk?: boolean;
+}
+
 // ── Daemon IPC ────────────────────────────────────────────────────────────────
 
 export const DaemonCmdSchema = z.discriminatedUnion("type", [
@@ -602,20 +635,3 @@ export const NpmAttestationsResponseSchema = z.object({
     )
     .optional(),
 });
-
-export const RtkWrapOptionsSchema = z.object({
-  command: z.string(),
-  args: z.array(z.string()).optional(),
-  cwd: z.string().optional(),
-  env: z.record(z.string(), z.string()).optional(),
-  timeoutMs: z.number().optional(),
-});
-export type RtkWrapOptions = z.infer<typeof RtkWrapOptionsSchema>;
-
-export const RtkWrapResultSchema = z.object({
-  stdout: z.string(),
-  stderr: z.string(),
-  exitCode: z.number(),
-  tokenSavings: z.number().optional(),
-});
-export type RtkWrapResult = z.infer<typeof RtkWrapResultSchema>;
