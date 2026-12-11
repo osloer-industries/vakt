@@ -16,7 +16,16 @@ export interface ResolvedPackage {
 
 export class RegistryClient {
   lookupUrl(id: string): string {
-    return `${REGISTRY_BASE}/v0/servers/${encodeURIComponent(id)}`;
+    return `${REGISTRY_BASE}/v0.1/servers/${encodeURIComponent(id)}/versions/latest`;
+  }
+
+  searchUrl(query: string, limit: number): string {
+    const params = new URLSearchParams({
+      search: query,
+      limit: String(limit),
+      version: "latest",
+    });
+    return `${REGISTRY_BASE}/v0.1/servers?${params.toString()}`;
   }
 
   async lookup(id: string): Promise<RegistryEntry | null> {
@@ -28,9 +37,7 @@ export class RegistryClient {
   }
 
   async search(query: string, limit = 10): Promise<RegistryEntry[]> {
-    const res = await fetch(
-      `${REGISTRY_BASE}/v0/servers?q=${encodeURIComponent(query)}&limit=${limit}`,
-    );
+    const res = await fetch(this.searchUrl(query, limit));
     if (!res.ok) throw new Error(`Registry search failed: ${res.status}`);
     const body: unknown = await res.json();
     const data = RegistrySearchResponseSchema.parse(body);

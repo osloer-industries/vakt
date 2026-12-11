@@ -119,6 +119,7 @@ function importSkillsFromProvider(
   platform: ReturnType<typeof currentPlatformKey>,
   skillsTarget: string,
 ): void {
+  if (provider.skills.method === "native") return;
   const rawPath = platformStringPath(provider.skills.path, platform);
   if (!rawPath) return;
   const skillsSource = expandHome(rawPath);

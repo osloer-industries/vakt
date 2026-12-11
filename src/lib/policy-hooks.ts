@@ -1,355 +1,191 @@
-import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { expandHome, loadProviders } from "./config";
-import { resolveProviderInstructionsPath } from "./instructions";
-import { HookConfigSchema, type HookConfig, type Policy, type ToolPermission } from "./schemas";
+import { expandHome } from "./config";
+import { writeUtf8FileAtomic } from "./atomic-write";
+import type {
+  ClaudeSettingsForPolicyHooks,
+  Policy,
+  PolicyHookResult,
+  Provider,
+  ToolPermission,
+} from "./schemas";
+import { ClaudeSettingsForPolicyHooksSchema } from "./schemas";
 import { serializeToolPermission } from "./permissions";
-import { parseJsonUnknown } from "./type-guards";
+import { isRecord, parseJsonUnknown, platformStringPath, currentPlatformKey } from "./type-guards";
 
-const VAKT_MARKER_START = "<!-- BEGIN_VAKT_MANAGED -->";
-const VAKT_MARKER_END = "<!-- END_VAKT_MANAGED -->";
+const VAKT_HOOK_SCRIPT = "vakt-policy.sh";
+const CLAUDE_USER_PROMPT_EVENT = "UserPromptSubmit";
 
-type HookProviderKind = "claude" | "gemini" | "codex" | "windsurf";
-
-function vaktManagedBlockRegex(opts?: { trailingNewline?: boolean }): RegExp {
-  const tail = opts?.trailingNewline ? String.raw`\n?` : "";
-  return new RegExp(
-    String.raw`${VAKT_MARKER_START}[\s\S]*?${VAKT_MARKER_END}${tail}`,
-    "g",
-  );
+function hookScriptPath(): string {
+  return join(expandHome("~/.claude"), "hooks", VAKT_HOOK_SCRIPT);
 }
 
-function escapeForShellDoubleQuoted(policyContext: string): string {
-  return policyContext
-    .replaceAll('"', String.raw`\"`)
-    .replaceAll("\n", String.raw`\n`);
+function parseClaudeSettings(raw: unknown): ClaudeSettingsForPolicyHooks {
+  const parsed = ClaudeSettingsForPolicyHooksSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  if (isRecord(raw)) {
+    const rest = { ...raw };
+    delete rest.hooks;
+    const withoutHooks = ClaudeSettingsForPolicyHooksSchema.safeParse(rest);
+    if (withoutHooks.success) return withoutHooks.data;
+  }
+  return {};
 }
 
-export interface HookResult {
-  written: boolean;
-  path: string;
-  action: "created" | "updated" | "removed" | "skipped" | "dry-run";
+function readSettings(path: string): ClaudeSettingsForPolicyHooks {
+  if (!existsSync(path)) return {};
+  try {
+    const raw = parseJsonUnknown(readFileSync(path, "utf-8"));
+    return parseClaudeSettings(raw);
+  } catch {
+    return {};
+  }
 }
 
-function formatPolicyContext(allow: ToolPermission[], deny: ToolPermission[]): string {
+function writeSettings(path: string, doc: ClaudeSettingsForPolicyHooks): void {
+  writeUtf8FileAtomic(path, JSON.stringify(doc, null, 2) + "\n");
+}
+
+function policyContext(allow: ToolPermission[], deny: ToolPermission[]): string {
   const lines = ["[vakt policy]"];
-  if (allow.length > 0) {
-    lines.push(`Allow: ${allow.map(serializeToolPermission).join(", ")}`);
-  }
-  if (deny.length > 0) {
-    lines.push(`Deny: ${deny.map(serializeToolPermission).join(", ")}`);
-  }
+  if (allow.length > 0) lines.push(`Allow: ${allow.map(serializeToolPermission).join(", ")}`);
+  if (deny.length > 0) lines.push(`Deny: ${deny.map(serializeToolPermission).join(", ")}`);
   return lines.join("\n");
 }
 
-function ensureDir(path: string): void {
-  const dir = dirname(path);
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-}
-
-// ── Cursor: .cursor/rules/vakt-policy.mdc ────────────────────────────────────
-
-export function syncCursorRule(policy: Policy | null, dryRun: boolean): HookResult {
-  const rulesDir = expandHome("~/.cursor/rules");
-  const rulePath = join(rulesDir, "vakt-policy.mdc");
-  
-  const allow = policy?.tools?.allow ?? [];
-  const deny = policy?.tools?.deny ?? [];
-  
-  if (allow.length + deny.length === 0) {
-    if (existsSync(rulePath)) {
-      if (dryRun) return { written: false, path: rulePath, action: "dry-run" };
-      unlinkSync(rulePath);
-      return { written: true, path: rulePath, action: "removed" };
-    }
-    return { written: false, path: rulePath, action: "skipped" };
-  }
-  
-  const content = `---
-description: "vakt active policy — tool permissions"
-alwaysApply: true
----
-
-${VAKT_MARKER_START}
-${formatPolicyContext(allow, deny)}
-${VAKT_MARKER_END}
-`;
-  
-  if (dryRun) return { written: false, path: rulePath, action: "dry-run" };
-  
-  const existed = existsSync(rulePath);
-  ensureDir(rulePath);
-  writeFileSync(rulePath, content, "utf-8");
-  return { written: true, path: rulePath, action: existed ? "updated" : "created" };
-}
-
-// ── OpenCode/Mistral: AGENTS.md injection ────────────────────────────────────
-
-function updateAgentsMd(agentsMdPath: string, policyContext: string, dryRun: boolean): HookResult {
-  let content = "";
-  if (existsSync(agentsMdPath)) {
-    content = readFileSync(agentsMdPath, "utf-8");
-  }
-  
-  const markerRegex = vaktManagedBlockRegex();
-  
-  const newBlock = `${VAKT_MARKER_START}\n${policyContext}\n${VAKT_MARKER_END}`;
-  
-  let newContent: string;
-  if (markerRegex.test(content)) {
-    newContent = content.replace(markerRegex, newBlock);
-  } else {
-    newContent = content.trim() + "\n\n" + newBlock + "\n";
-  }
-  
-  if (dryRun) return { written: false, path: agentsMdPath, action: "dry-run" };
-  
-  const existed = existsSync(agentsMdPath);
-  ensureDir(agentsMdPath);
-  writeFileSync(agentsMdPath, newContent, "utf-8");
-  return { written: true, path: agentsMdPath, action: existed ? "updated" : "created" };
-}
-
-function hookAgentsMdPath(providerId: "opencode" | "vibe", fallback: string): string {
-  const provider = loadProviders()[providerId];
-  if (!provider) return expandHome(fallback);
-  return resolveProviderInstructionsPath(provider) ?? expandHome(fallback);
-}
-
-function clearManagedAgentsMdWhenPolicyEmpty(agentsMdPath: string, dryRun: boolean): HookResult {
-  let content: string;
-  try {
-    content = readFileSync(agentsMdPath, "utf-8");
-  } catch (err: unknown) {
-    if (err && typeof err === "object" && "code" in err && err.code === "ENOENT") {
-      return { written: false, path: agentsMdPath, action: "skipped" };
-    }
-    throw err;
-  }
-  const markerRegex = vaktManagedBlockRegex({ trailingNewline: true });
-  if (!markerRegex.test(content)) {
-    return { written: false, path: agentsMdPath, action: "skipped" };
-  }
-  if (dryRun) return { written: false, path: agentsMdPath, action: "dry-run" };
-  const newContent = content.replace(markerRegex, "").trim();
-  if (newContent) {
-    writeFileSync(agentsMdPath, newContent + "\n", "utf-8");
-  } else {
-    unlinkSync(agentsMdPath);
-  }
-  return { written: true, path: agentsMdPath, action: "removed" };
-}
-
-function syncProviderAgentsMd(
-  policy: Policy | null,
-  dryRun: boolean,
-  providerId: "opencode" | "vibe",
-  fallbackPath: string,
-): HookResult {
-  const allow = policy?.tools?.allow ?? [];
-  const deny = policy?.tools?.deny ?? [];
-  const agentsMdPath = hookAgentsMdPath(providerId, fallbackPath);
-  if (allow.length + deny.length === 0) {
-    return clearManagedAgentsMdWhenPolicyEmpty(agentsMdPath, dryRun);
-  }
-  return updateAgentsMd(agentsMdPath, formatPolicyContext(allow, deny), dryRun);
-}
-
-export function syncOpenCodeAgentsMd(policy: Policy | null, dryRun: boolean): HookResult {
-  return syncProviderAgentsMd(policy, dryRun, "opencode", "~/.config/opencode/AGENTS.md");
-}
-
-export function syncMistralAgentsMd(policy: Policy | null, dryRun: boolean): HookResult {
-  return syncProviderAgentsMd(policy, dryRun, "vibe", "~/.vibe/AGENTS.md");
-}
-
-// ── Hook-capable providers: Hook scripts ─────────────────────────────────────
-
-interface HookScript {
-  hookPath: string;
-  hookConfigPath: string;
-  hookType: HookProviderKind;
-}
-
-function getHookPaths(provider: HookProviderKind): HookScript | null {
-  switch (provider) {
-    case "claude":
-      return {
-        hookPath: expandHome("~/.claude/hooks/vakt-policy.sh"),
-        hookConfigPath: expandHome("~/.claude/hooks.json"),
-        hookType: "claude",
-      };
-    case "gemini":
-      return {
-        hookPath: expandHome("~/.gemini/hooks/vakt-policy.sh"),
-        hookConfigPath: expandHome("~/.gemini/hooks.json"),
-        hookType: "gemini",
-      };
-    case "codex":
-      return {
-        hookPath: expandHome("~/.codex/hooks/vakt-policy.sh"),
-        hookConfigPath: expandHome("~/.codex/hooks.json"),
-        hookType: "codex",
-      };
-    case "windsurf":
-      return {
-        hookPath: expandHome("~/.codeium/windsurf/hooks/vakt-policy.sh"),
-        hookConfigPath: expandHome("~/.codeium/windsurf/hooks.json"),
-        hookType: "windsurf",
-      };
-    default:
-      return null;
-  }
-}
-
-function generateHookScript(policyContext: string): string {
+function hookShellScript(context: string): string {
+  const escaped = context.replaceAll('"', String.raw`\"`).replaceAll("\n", String.raw`\n`);
   return `#!/bin/bash
-# ${VAKT_MARKER_START}
-# This hook injects vakt policy context into agent prompts
-# Generated by vakt sync — do not edit manually
-
+# vakt-managed policy context hook — generated by vakt sync
 cat <<'HOOK_EOF'
 {
   "hookSpecificOutput": {
-    "additionalContext": "${escapeForShellDoubleQuoted(policyContext)}"
+    "additionalContext": "${escaped}"
   }
 }
 HOOK_EOF
 `;
 }
 
-function generateWindsurfHookScript(policyContext: string): string {
-  return `#!/bin/bash
-# ${VAKT_MARKER_START}
-# This hook injects vakt policy context into agent prompts
-# Generated by vakt sync — do not edit manually
-
-echo "${escapeForShellDoubleQuoted(policyContext)}"
-`;
+function isVaktCommand(cmd: string): boolean {
+  return cmd.includes(VAKT_HOOK_SCRIPT);
 }
 
-function readHookConfig(text: string): HookConfig {
-  try {
-    return HookConfigSchema.parse(parseJsonUnknown(text));
-  } catch {
-    return {};
-  }
+/** Shell-safe command token for Claude settings.json hook handlers. */
+export function quoteHookScriptCommand(hookPath: string): string {
+  const escaped = hookPath.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`);
+  return `"${escaped}"`;
 }
 
-function updateHookConfig(configPath: string, hookName: string, hookCommand: string, dryRun: boolean): void {
-  if (dryRun) return;
-  
-  let config: HookConfig = {};
-  if (existsSync(configPath)) {
-    config = readHookConfig(readFileSync(configPath, "utf-8"));
-  }
-  
-  const hooks = config.hooks ?? [];
-  const existingIndex = hooks.findIndex(h => h.name === hookName);
-  
-  const newHook = {
-    name: hookName,
-    command: hookCommand,
-    events: ["UserPromptSubmit"],
-  };
-  
-  if (existingIndex >= 0) {
-    hooks[existingIndex] = newHook;
-  } else {
-    hooks.push(newHook);
-  }
-  
-  config.hooks = hooks;
-  ensureDir(configPath);
-  writeFileSync(configPath, JSON.stringify(config, null, 2) + "\n", "utf-8");
-}
-
-function removeHookConfig(configPath: string, hookName: string, dryRun: boolean): void {
-  if (dryRun || !existsSync(configPath)) return;
-  
-  let config: HookConfig;
-  try {
-    config = readHookConfig(readFileSync(configPath, "utf-8"));
-  } catch {
-    return;
-  }
-  
-  if (!config.hooks) return;
-  
-  const filtered = config.hooks.filter(h => h.name !== hookName);
-  if (filtered.length === config.hooks.length) return;
-  
-  if (filtered.length === 0) {
-    delete config.hooks;
-  } else {
-    config.hooks = filtered;
-  }
-  
-  writeFileSync(configPath, JSON.stringify(config, null, 2) + "\n", "utf-8");
-}
-
-export function syncHookProvider(
-  provider: HookProviderKind,
-  policy: Policy | null,
-  dryRun: boolean
-): HookResult {
-  const paths = getHookPaths(provider);
-  if (!paths) {
-    return { written: false, path: "", action: "skipped" };
-  }
-  
-  const { hookPath, hookConfigPath, hookType } = paths;
-  const allow = policy?.tools?.allow ?? [];
-  const deny = policy?.tools?.deny ?? [];
-  
-  if (allow.length + deny.length === 0) {
-    if (existsSync(hookPath)) {
-      if (dryRun) return { written: false, path: hookPath, action: "dry-run" };
-      unlinkSync(hookPath);
-      removeHookConfig(hookConfigPath, "vakt-policy", dryRun);
-      return { written: true, path: hookPath, action: "removed" };
+function mergeHook(doc: ClaudeSettingsForPolicyHooks, command: string): ClaudeSettingsForPolicyHooks {
+  const hooks = doc.hooks ? { ...doc.hooks } : {};
+  const groups = [...(hooks[CLAUDE_USER_PROMPT_EVENT] ?? [])];
+  let added = false;
+  const nextGroups = groups.map((group) => {
+    const handlers = group.hooks.filter((h) => !isVaktCommand(h.command));
+    if (!added) {
+      handlers.push({ type: "command", command });
+      added = true;
     }
-    return { written: false, path: hookPath, action: "skipped" };
+    return { ...group, hooks: handlers };
+  });
+  if (!added) {
+    nextGroups.push({ hooks: [{ type: "command", command }] });
   }
-  
-  const policyContext = formatPolicyContext(allow, deny);
-  const script = hookType === "windsurf" 
-    ? generateWindsurfHookScript(policyContext)
-    : generateHookScript(policyContext);
-  
-  if (dryRun) return { written: false, path: hookPath, action: "dry-run" };
-  
+  hooks[CLAUDE_USER_PROMPT_EVENT] = nextGroups;
+  return { ...doc, hooks };
+}
+
+function removeHook(doc: ClaudeSettingsForPolicyHooks): ClaudeSettingsForPolicyHooks {
+  if (!doc.hooks?.[CLAUDE_USER_PROMPT_EVENT]) return doc;
+  const hooks = { ...doc.hooks };
+  const cleaned = (hooks[CLAUDE_USER_PROMPT_EVENT] ?? [])
+    .map((g) => ({ ...g, hooks: g.hooks.filter((h) => !isVaktCommand(h.command)) }))
+    .filter((g) => g.hooks.length > 0);
+  if (cleaned.length === 0) delete hooks[CLAUDE_USER_PROMPT_EVENT];
+  else hooks[CLAUDE_USER_PROMPT_EVENT] = cleaned;
+  if (Object.keys(hooks).length === 0) {
+    const rest = { ...doc };
+    delete rest.hooks;
+    return rest;
+  }
+  return { ...doc, hooks };
+}
+
+function purgeLegacyHooksJson(): void {
+  const legacy = expandHome("~/.claude/hooks.json");
+  if (!existsSync(legacy)) return;
+  try {
+    const raw = parseJsonUnknown(readFileSync(legacy, "utf-8"));
+    if (!isRecord(raw) || !Array.isArray(raw.hooks)) return;
+    const kept = raw.hooks.filter((h) => !(isRecord(h) && h.name === "vakt-policy"));
+    if (kept.length === raw.hooks.length) return;
+    if (kept.length === 0) unlinkSync(legacy);
+    else writeUtf8FileAtomic(legacy, JSON.stringify({ ...raw, hooks: kept }, null, 2) + "\n");
+  } catch {
+    // ignore
+  }
+}
+
+function claudeSettingsPath(provider: Provider): string | null {
+  if (!provider.permissionsPath) return null;
+  const raw = platformStringPath(provider.permissionsPath, currentPlatformKey());
+  return raw ? expandHome(raw) : null;
+}
+
+function clearPolicyHooks(
+  settingsPath: string,
+  hookPath: string,
+  dryRun: boolean,
+): PolicyHookResult {
+  if (!existsSync(hookPath) && !existsSync(settingsPath)) {
+    if (!dryRun) purgeLegacyHooksJson();
+    return { written: false, path: settingsPath, action: "skipped" };
+  }
+  if (dryRun) return { written: false, path: settingsPath, action: "dry-run" };
+  if (existsSync(hookPath)) unlinkSync(hookPath);
+  purgeLegacyHooksJson();
+  const before = readSettings(settingsPath);
+  const after = removeHook(before);
+  if (JSON.stringify(after) !== JSON.stringify(before)) {
+    writeSettings(settingsPath, after);
+    return { written: true, path: settingsPath, action: "updated" };
+  }
+  return { written: false, path: settingsPath, action: "skipped" };
+}
+
+function installPolicyHooks(
+  settingsPath: string,
+  hookPath: string,
+  allow: ToolPermission[],
+  deny: ToolPermission[],
+): PolicyHookResult {
   const existed = existsSync(hookPath);
-  ensureDir(hookPath);
-  writeFileSync(hookPath, script, { encoding: "utf-8", mode: 0o755 });
-  updateHookConfig(hookConfigPath, "vakt-policy", hookPath, dryRun);
-  
+  mkdirSync(dirname(hookPath), { recursive: true });
+  writeUtf8FileAtomic(hookPath, hookShellScript(policyContext(allow, deny)));
+  chmodSync(hookPath, 0o755);
+  purgeLegacyHooksJson();
+  writeSettings(
+    settingsPath,
+    mergeHook(readSettings(settingsPath), quoteHookScriptCommand(hookPath)),
+  );
   return { written: true, path: hookPath, action: existed ? "updated" : "created" };
 }
 
-// ── Main entry point ─────────────────────────────────────────────────────────
-
-export function syncPolicyHooks(
-  provider: "claude" | "cursor" | "gemini" | "codex" | "windsurf" | "vibe" | "opencode",
-  policy: Policy | null,
-  dryRun: boolean
-): HookResult {
-  switch (provider) {
-    case "claude":
-      return syncHookProvider("claude", policy, dryRun);
-    case "gemini":
-      return syncHookProvider("gemini", policy, dryRun);
-    case "codex":
-      return syncHookProvider("codex", policy, dryRun);
-    case "windsurf":
-      return syncHookProvider("windsurf", policy, dryRun);
-    case "cursor":
-      return syncCursorRule(policy, dryRun);
-    case "opencode":
-      return syncOpenCodeAgentsMd(policy, dryRun);
-    case "vibe":
-      return syncMistralAgentsMd(policy, dryRun);
-    default:
-      return { written: false, path: "", action: "skipped" };
+export function syncPolicyHooks(provider: Provider, policy: Policy | null, dryRun: boolean): PolicyHookResult {
+  if (!provider.policyHooks || provider.id !== "claude") {
+    return { written: false, path: "", action: "skipped" };
   }
+
+  const settingsPath = claudeSettingsPath(provider);
+  if (!settingsPath) return { written: false, path: "", action: "skipped" };
+
+  const hookPath = hookScriptPath();
+  const allow = policy?.tools?.allow ?? [];
+  const deny = policy?.tools?.deny ?? [];
+  if (allow.length + deny.length === 0) {
+    return clearPolicyHooks(settingsPath, hookPath, dryRun);
+  }
+  if (dryRun) return { written: false, path: hookPath, action: "dry-run" };
+  return installPolicyHooks(settingsPath, hookPath, allow, deny);
 }
