@@ -1,6 +1,7 @@
 # RTK integration
 
-Optional integration with [RTK](https://github.com/rtk-ai/rtk) (Rust Token Killer) for compressing command output and audit exports.
+Optional integration with [RTK](https://github.com/rtk-ai/rtk) (Rust Token Killer) for compressing command output and audit
+exports.
 
 ## Library API
 
