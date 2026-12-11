@@ -67,18 +67,19 @@ function printSkillsSummary(unscoped: number, withHazards: number): void {
   if (unscoped === 0 && withHazards === 0) console.log(`  ${ansi.green("✓ All skills scoped and no static hazards found")}`);
 }
 
-async function writeCompressedExport(payload: string): Promise<void> {
-  let output = payload;
+async function compressExportPayload(payload: string): Promise<string> {
   try {
     if (await isRtkAvailable()) {
-      output = await compressViaRtkCli(payload);
-    } else {
-      output = deduplicateRepeatedLines(payload);
+      return await compressViaRtkCli(payload);
     }
+    return deduplicateRepeatedLines(payload);
   } catch {
-    output = deduplicateRepeatedLines(payload);
+    return deduplicateRepeatedLines(payload);
   }
-  console.log(output);
+}
+
+async function writeCompressedExport(payload: string): Promise<void> {
+  console.log(await compressExportPayload(payload));
 }
 
 function printSkillsTable(rows: SkillRow[]): void {
