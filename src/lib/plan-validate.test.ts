@@ -1,5 +1,14 @@
 import { describe, it, expect } from "bun:test";
-import { formatViolations } from "./plan-validate";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import {
+  extractToolMentions,
+  formatPlanViolations,
+  hasOutboundNetwork,
+  readPlanFile,
+  resolvePlanFilePath,
+} from "./plan-validate";
 
 describe("extractToolMentions", () => {
   it("extracts tool names from plan text", () => {
@@ -11,9 +20,9 @@ Step 3: Bash("npm install")
     const mentions = extractToolMentions(planText);
 
     expect(mentions.length).toBeGreaterThan(0);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Read")).toBe(true);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Edit")).toBe(true);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Bash")).toBe(true);
+    expect(mentions.some(m => m.tool === "Read")).toBe(true);
+    expect(mentions.some(m => m.tool === "Edit")).toBe(true);
+    expect(mentions.some(m => m.tool === "Bash")).toBe(true);
   });
 
   it("handles numbered steps without 'Step' prefix", () => {
@@ -34,7 +43,7 @@ with no tool calls
 `;
     const mentions = extractToolMentions(planText);
 
-    expect(mentions).toHaveLength(0);
+    expect(mentions.length).toBe(0);
   });
 
   it("handles tools with arguments", () => {
@@ -44,7 +53,7 @@ Step 2: Bash("npm test")
 `;
     const mentions = extractToolMentions(planText);
 
-    expect(mentions).toHaveLength(2);
+    expect(mentions.length).toBe(2);
     expect(mentions[0]?.args).toBeDefined();
     expect(mentions[1]?.args).toBeDefined();
   });
@@ -89,7 +98,7 @@ describe("hasOutboundNetwork", () => {
   });
 });
 
-describe("formatViolations", () => {
+describe("formatPlanViolations", () => {
   it("formats error violations", () => {
     const violations = [
       {
@@ -101,7 +110,7 @@ describe("formatViolations", () => {
       },
     ];
 
-    const output = formatViolations(violations);
+    const output = formatPlanViolations(violations);
     expect(output).toContain("Step 1");
     expect(output).toContain("WebSearch");
     expect(output).toContain("denied");
@@ -119,7 +128,7 @@ describe("formatViolations", () => {
       },
     ];
 
-    const output = formatViolations(violations);
+    const output = formatPlanViolations(violations);
     expect(output).toContain("Step 2");
     expect(output).toContain("Bash");
     expect(output).toContain("warning");
@@ -142,57 +151,28 @@ describe("formatViolations", () => {
       },
     ];
 
-    const output = formatViolations(violations);
+    const output = formatPlanViolations(violations);
     expect(output).toContain("Step 1");
     expect(output).toContain("Step 3");
   });
 });
 
-function extractToolMentions(planText: string): Array<{ step: number; tool: string; args?: string }> {
-  const KNOWN_TOOLS = [
-    "Read", "Edit", "Write", "Bash", "WebSearch", "WebFetch",
-    "Grep", "GrepSearch", "Glob", "List", "Delete", "Apply"
-  ];
+describe("resolvePlanFilePath", () => {
+  it("rejects paths outside the working directory", () => {
+    expect(() => resolvePlanFilePath("/etc/passwd", "/tmp/workspace")).toThrow(
+      /under the current working directory/,
+    );
+  });
 
-  const mentions: Array<{ step: number; tool: string; args?: string }> = [];
-  const lines = planText.split("\n");
-
-  let stepNum = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line) continue;
-
-    const stepMatch = /^(?:Step\s+)?(\d+)[:.)\s]/i.exec(line);
-    if (stepMatch) {
-      stepNum = Number.parseInt(stepMatch[1] ?? "0", 10);
+  it("reads plan files under the working directory", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vakt-plan-"));
+    try {
+      const planPath = join(dir, "plan.md");
+      writeFileSync(planPath, "Step 1: Read(\"x\")", "utf-8");
+      const text = readPlanFile("plan.md", dir);
+      expect(text).toContain("Read");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
-
-    for (const tool of KNOWN_TOOLS) {
-      const regex = new RegExp(String.raw`\b${tool}\s*\(`, "i");
-      if (regex.test(line)) {
-        const open = line.indexOf("(");
-        const close = open === -1 ? -1 : line.indexOf(")", open + 1);
-        const args = close === -1 ? undefined : line.slice(open + 1, close);
-        mentions.push({
-          step: stepNum || i + 1,
-          tool,
-          ...(args === undefined ? {} : { args }),
-        });
-      }
-    }
-  }
-
-  return mentions;
-}
-
-function hasOutboundNetwork(args: string | undefined): boolean {
-  if (!args) return false;
-  const OUTBOUND_NETWORK_PATTERNS = [
-    /curl\s+/i,
-    /wget\s+/i,
-    /fetch\s+/i,
-  ];
-  return OUTBOUND_NETWORK_PATTERNS.some((p) => p.test(args));
-}
-
-
+  });
+});
