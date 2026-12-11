@@ -98,7 +98,7 @@ export function hasOutboundNetwork(args: string | undefined): boolean {
 export function validatePlanMentions(
   mentions: ToolMention[],
   engine: PolicyEngine | null,
-  serverName: string,
+  _serverName: string,
 ): PlanViolation[] {
   const violations: PlanViolation[] = [];
 
@@ -116,7 +116,7 @@ export function validatePlanMentions(
       continue;
     }
 
-    const result = engine.checkTool(serverName, mention.tool);
+    const result = engine.checkAgentTool(mention.tool);
     if (result.result === "deny") {
       violations.push({
         step: mention.step,
