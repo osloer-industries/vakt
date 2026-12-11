@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Getting Started
+browser_title: Getting Started
 ---
 
 # Getting Started
@@ -39,7 +39,7 @@ vakt init
 
 This creates `~/.agents/` with the basic structure:
 
-```
+```text
 ~/.agents/
 ├── mcp-config.json      # Your MCP servers
 ├── policy.json          # Runtime policy rules
@@ -71,10 +71,8 @@ vakt secrets set OPENAI_API_KEY sk-xxxxx
 ## Add an MCP server
 
 ```bash
-# From the official registry
 vakt add-server github io.github.modelcontextprotocol/server-github
 
-# Or manually
 vakt add-server fs npx -y @modelcontextprotocol/server-filesystem ~/Code ~/Documents
 ```
 
@@ -85,6 +83,7 @@ vakt sync
 ```
 
 vakt writes your complete MCP configuration to every installed AI tool:
+
 - Claude Code (`~/.claude.json`)
 - Cursor (`~/.cursor/mcp.json`)
 - Gemini CLI (`~/.gemini/settings.json`)

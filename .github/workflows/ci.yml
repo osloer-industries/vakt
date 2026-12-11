@@ -7,6 +7,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+    types: [checks_requested]
   schedule:
     - cron: "17 3 * * 1"
 
@@ -16,13 +18,13 @@ concurrency:
 
 jobs:
   workflow-security:
-    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     permissions:
       contents: read
       actions: read
 
   build:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       package-manager: bun
       job-name: build
@@ -30,28 +32,30 @@ jobs:
       timeout-minutes: 15
 
   lint:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       package-manager: bun
       job-name: lint
       check-npm-script: ci:lint
+      # SonarJS ESLint lane on TypeScript 6 (docs/adr/0006)
+      npm-prefixes-json: '["packages/eslint-sonarjs"]'
 
   test:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       package-manager: bun
       job-name: test
       check-npm-script: ci:test
 
   security:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       package-manager: bun
       job-name: security
       check-npm-script: ci:security
 
   mutation:
-    uses: osloer-industries/.github/.github/workflows/mutation-changed.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/mutation-changed.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       package-manager: bun
       bun-version-file: .bun-version
@@ -59,17 +63,18 @@ jobs:
       timeout-minutes: 10
 
   agents-md-lint:
-    uses: osloer-industries/.github/.github/workflows/agents-md-lint.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/agents-md-lint.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
 
   codeql:
-    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     permissions:
       contents: read
       actions: read
       security-events: write
 
   sonar-analyze:
-    uses: osloer-industries/.github/.github/workflows/sonarqube-cloud-node.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    if: github.event_name != 'merge_group'
+    uses: osloer-industries/.github/.github/workflows/sonarqube-cloud-node.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     permissions:
       contents: read
       pull-requests: read
@@ -83,7 +88,7 @@ jobs:
   sonar-zero-open-issues:
     if: github.event_name == 'pull_request'
     needs: sonar-analyze
-    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       project-key: tn819_agentctl
       ce-task-id: ${{ needs.sonar-analyze.outputs.ce-task-id }}
@@ -251,6 +256,6 @@ jobs:
       - sonar-analyze
       - sonar-zero-open-issues
     if: always()
-    uses: osloer-industries/.github/.github/workflows/ci-passed.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+    uses: osloer-industries/.github/.github/workflows/ci-passed.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
     with:
       needs-json: ${{ toJSON(needs) }}

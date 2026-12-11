@@ -128,6 +128,7 @@ in-container paths that are not part of the workspace mount (e.g. `/etc`, `/tmp/
 ## Consequences
 
 **Positive:**
+
 - Single typed seam for all container backends
 - Sessions are audit-correlated and re-attachable after crash
 - Session UUID enables backend migration (Docker → E2B) with continuous audit history
@@ -135,11 +136,13 @@ in-container paths that are not part of the workspace mount (e.g. `/etc`, `/tmp/
 - No new runtime dependencies (Bun handles the HTTP primitives)
 
 **Negative / trade-offs:**
+
 - `sandbox_sessions` table can drift from actual container state if container dies unexpectedly;
   `vakt agent status` must reconcile against the backend
 - File I/O via base64+exec is correct but not efficient for large files; revisit if needed
 - `createMany` is a stub — bulk optimisation deferred to per-backend issues
 
 **Neutral / to monitor:**
+
 - Session branching (fork session to new container, diverging from that point) is architecturally
   possible with the UUID model; deferred to a future issue

@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, update or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.
+description: Create or improve agent skills with evals, benchmarks, and description tuning for reliable skill triggers.
 global: true
 allowed-tools: [Bash, Read, Write]
 ---
@@ -23,7 +23,8 @@ At a high level, the process of creating a skill goes like this:
 
 ## Communicating with the User
 
-The skill creator is liable to be used by people across a wide range of familiarity with coding jargon. Pay attention to context cues to understand how to phrase your communication.
+The skill creator is liable to be used by people across a wide range of familiarity with coding jargon. Pay attention to
+context cues to understand how to phrase your communication.
 
 ---
 
@@ -31,7 +32,8 @@ The skill creator is liable to be used by people across a wide range of familiar
 
 ### Step 1: Capture Intent
 
-Start by understanding the user's intent. The current conversation might already contain a workflow the user wants to capture.
+Start by understanding the user's intent. The current conversation might already contain a workflow the user wants to
+capture.
 
 1. What should this skill enable Claude to do?
 2. When should this skill trigger? (what user phrases/contexts)
@@ -74,7 +76,7 @@ description: When to trigger, what it does. Be specific about trigger phrases.
 
 #### Anatomy of a Skill
 
-```
+```text
 skill-name/
 ├── SKILL.md (required)
 │   ├── YAML frontmatter (name, description required)
@@ -272,10 +274,10 @@ For skills that should be bundled with vakt by default, contribute to the vakt r
 | Action                 | Command                            |
 | ---------------------- | ---------------------------------- |
 | Create skill directory | `mkdir -p ~/.agents/skills/<name>` |
-| List skills            | `vakt list`                    |
-| Sync to providers      | `vakt sync --skills-only`      |
-| Add skill from URL     | `vakt add-skill <url>`         |
-| Add skill from path    | `vakt add-skill ./path <name>` |
+| List skills            | `vakt list`                        |
+| Sync to providers      | `vakt sync --skills-only`          |
+| Add skill from URL     | `vakt add-skill <url>`             |
+| Add skill from path    | `vakt add-skill ./path <name>`     |
 
 ---
 

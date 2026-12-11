@@ -186,7 +186,7 @@ jobs:
           SHA_LINUX_X86_64="$(grep "linux-x86_64" /tmp/checksums/checksums.txt | awk '{print $1}')"
           export SHA_DARWIN_ARM64 SHA_LINUX_X86_64
 
-          python3 scripts/update-formula.py
+          node --experimental-strip-types scripts/update-formula.ts
 
       - name: Open PR for formula update
         env:

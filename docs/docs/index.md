@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Documentation
+browser_title: Documentation
 ---
 
 # Documentation

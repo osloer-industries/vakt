@@ -65,8 +65,8 @@ export function loadBaseline(baselinePath: string): SuppressionBaseline {
   if (typeof parsed !== "object" || parsed === null) {
     throw new Error("Invalid suppression baseline JSON");
   }
-  const version = Reflect.get(parsed, "version");
-  const total = Reflect.get(parsed, "total");
+  const version: unknown = Reflect.get(parsed, "version");
+  const total: unknown = Reflect.get(parsed, "total");
   if (version !== 1 || typeof total !== "number" || !Number.isInteger(total) || total < 0) {
     throw new Error("Invalid suppression baseline shape");
   }
