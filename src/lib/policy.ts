@@ -1,7 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENTS_DIR, expandHome } from "./config";
-import { PolicySchema, type Policy, type PolicyResult, type PolicyServerRules } from "./schemas";
+import {
+  PolicySchema,
+  type Policy,
+  type PolicyResult,
+  type PolicyServerRules,
+  type ToolPermission,
+} from "./schemas";
 
 export function loadPolicy(): Policy | null {
   const path = join(AGENTS_DIR, "policy.json");
@@ -150,6 +156,33 @@ function denyToolHit(
   return denied ? { result: "deny", matchedRule: `${rulePrefix}.tools.deny["${denied}"]` } : null;
 }
 
+function permissionMatchesTool(permission: ToolPermission, toolName: string): boolean {
+  if (permission.tool === toolName) return true;
+  return globToRegex(permission.tool).test(toolName);
+}
+
+function denyAgentToolHit(
+  permissions: ToolPermission[] | undefined,
+  toolName: string,
+): CheckResult | null {
+  if (!permissions) return null;
+  const denied = permissions.find((p) => permissionMatchesTool(p, toolName));
+  return denied
+    ? { result: "deny", matchedRule: `tools.deny["${denied.tool}"]` }
+    : null;
+}
+
+function allowAgentToolHit(
+  permissions: ToolPermission[] | undefined,
+  toolName: string,
+): CheckResult | null {
+  if (!permissions) return null;
+  const allowed = permissions.find((p) => permissionMatchesTool(p, toolName));
+  return allowed
+    ? { result: "allow", matchedRule: `tools.allow["${allowed.tool}"]` }
+    : null;
+}
+
 function allowToolHit(
   tools: ToolRules | undefined,
   toolName: string,
@@ -190,6 +223,16 @@ export class PolicyEngine {
       [specific, `servers.${serverName}`],
       [wildcard, `servers["*"]`],
     ];
+  }
+
+  /** Claude Code / agent tool permissions from `policy.tools` (not MCP server tools). */
+  checkAgentTool(toolName: string): CheckResult {
+    const tools = this.policy.tools;
+    const denyHit = denyAgentToolHit(tools?.deny, toolName);
+    if (denyHit) return denyHit;
+    const allowHit = allowAgentToolHit(tools?.allow, toolName);
+    if (allowHit) return allowHit;
+    return { result: this.policy.default, matchedRule: `default["${this.policy.default}"]` };
   }
 
   checkTool(serverName: string, toolName: string): CheckResult {

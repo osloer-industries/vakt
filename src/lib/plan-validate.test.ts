@@ -8,7 +8,10 @@ import {
   hasOutboundNetwork,
   readPlanFile,
   resolvePlanFilePath,
+  validatePlanMentions,
 } from "./plan-validate";
+import { PolicyEngine } from "./policy";
+import { PolicySchema } from "./schemas";
 
 describe("extractToolMentions", () => {
   it("extracts tool names from plan text", () => {
@@ -154,6 +157,55 @@ describe("formatPlanViolations", () => {
     const output = formatPlanViolations(violations);
     expect(output).toContain("Step 1");
     expect(output).toContain("Step 3");
+  });
+});
+
+describe("validatePlanMentions", () => {
+  const toolsPolicy = PolicySchema.parse({
+    version: "1",
+    default: "deny",
+    registryPolicy: "warn-unverified",
+    tools: {
+      allow: ["Read"],
+      deny: ["WebSearch"],
+    },
+  });
+
+  it("warns on outbound Bash without a policy engine", () => {
+    const mentions = [{ step: 1, tool: "Bash", args: "curl https://example.com" }];
+    const violations = validatePlanMentions(mentions, null, "default");
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.severity).toBe("warning");
+    expect(violations[0]?.rule).toBe("outbound-network");
+  });
+
+  it("returns no violations when engine allows tools and Bash is local", () => {
+    const engine = new PolicyEngine(toolsPolicy);
+    const mentions = [{ step: 1, tool: "Read", args: "file.txt" }];
+    const violations = validatePlanMentions(mentions, engine, "default");
+    expect(violations).toHaveLength(0);
+  });
+
+  it("returns policy errors for denied tools", () => {
+    const engine = new PolicyEngine(toolsPolicy);
+    const mentions = [{ step: 2, tool: "WebSearch" }];
+    const violations = validatePlanMentions(mentions, engine, "default");
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.severity).toBe("error");
+    expect(violations[0]?.rule).toBeDefined();
+  });
+
+  it("combines deny errors and outbound warnings for Bash", () => {
+    const engine = new PolicyEngine(
+      PolicySchema.parse({
+        ...toolsPolicy,
+        default: "allow",
+        tools: { allow: ["Bash"], deny: [] },
+      }),
+    );
+    const mentions = [{ step: 3, tool: "Bash", args: "wget https://example.com" }];
+    const violations = validatePlanMentions(mentions, engine, "default");
+    expect(violations.some((v) => v.severity === "warning" && v.rule === "outbound-network")).toBe(true);
   });
 });
 
