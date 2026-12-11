@@ -31,7 +31,7 @@ phase_static() {
   script_files=$(find "$REPO_ROOT" -name "*.sh" -type f | grep -v test-credential-security)
 
   for f in $script_files; do
-    local rel="${f#$REPO_ROOT/}"
+    local rel="${f#"$REPO_ROOT"/}"
 
     # Detect set -x (debug mode that echoes all commands including values)
     if grep -n "set -x\|set -v" "$f" 2>/dev/null | grep -v "^[^:]*:#" > /tmp/static-hits-$$ 2>/dev/null && [[ -s /tmp/static-hits-$$ ]]; then
@@ -43,7 +43,7 @@ phase_static() {
     rm -f /tmp/static-hits-$$
 
     # Detect echo of credential values to stdout (without stderr redirect or file redirect)
-    if grep -n 'echo.*\$cred_value' "$f" 2>/dev/null | grep -v '>&2\|/dev/null\|>>' > /tmp/static-hits-$$ 2>/dev/null && [[ -s /tmp/static-hits-$$ ]]; then
+    if grep -n "echo.*\\\$cred_value" "$f" 2>/dev/null | grep -v '>&2\|/dev/null\|>>' > /tmp/static-hits-$$ 2>/dev/null && [[ -s /tmp/static-hits-$$ ]]; then
       fail "$rel: echoes cred_value to stdout"
       cat /tmp/static-hits-$$ >&2
     else

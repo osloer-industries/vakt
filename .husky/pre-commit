@@ -1,6 +1,7 @@
+#!/usr/bin/env sh
 BUN_BIN="${HOME}/.bun/bin"
 if [ ! -d "$BUN_BIN" ]; then
-  BUN_BIN=$(ls -d /Users/*/.bun/bin 2>/dev/null | head -1)
+  BUN_BIN=$(find /Users -maxdepth 4 -path '*/.bun/bin' -type d 2>/dev/null | head -1)
 fi
 export PATH="/usr/bin:/bin:/usr/local/bin:${BUN_BIN}:/opt/homebrew/bin:${PATH}"
 export AGENTS_SECRETS_BACKEND="env"  # never trigger macOS keychain dialogs in hook subprocesses
@@ -14,12 +15,12 @@ set +e
 # Only lints files you're actually changing. Run `bun run lint` to see the full picture.
 STAGED_TS=$(git diff --cached --name-only --diff-filter=ACM | grep '^src/.*\.ts$' | grep -v '\.test\.ts$')
 if [ -n "$STAGED_TS" ]; then
-  # shellcheck disable=SC2086
-  bunx oxlint -c .oxlintrc.json $STAGED_TS
-  [ $? -ne 0 ] && exit 1
-  # shellcheck disable=SC2086
-  bun run scripts/lint-sonarjs.ts $STAGED_TS
-  [ $? -ne 0 ] && exit 1
+  if ! echo "$STAGED_TS" | xargs bunx oxlint -c .oxlintrc.json; then
+    exit 1
+  fi
+  if ! echo "$STAGED_TS" | xargs bun run scripts/lint-sonarjs.ts; then
+    exit 1
+  fi
 fi
 
 # Fast unit tests (~40ms)
