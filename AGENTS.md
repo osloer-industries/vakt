@@ -50,6 +50,11 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
 
 ## Language: TypeScript + Bun
 
+**TypeScript first:** Write all code, scripts, and tooling in TypeScript (use the repo's runtime and
+package manager). Use another language only when absolutely necessary for performance or because a
+required library exists only there, and justify the exception in the PR. Never Python for repo
+scripts.
+
 Bun is the runtime, test runner, and bundler. **Zod** validates all external JSON/TOML. See the
 [agent reference](docs/agent/guidelines-reference.md) for toolchain, layout, and conventions.
 
@@ -57,8 +62,14 @@ Bun is the runtime, test runner, and bundler. **Zod** validates all external JSO
 bun run dev
 bun test tests/unit/
 bats tests/e2e/
+bun run lint:md && bun run lint:md-links
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
+
+Markdown lint and link checks follow the org
+[`typescript-node-template`](https://github.com/osloer-industries/typescript-node-template) stack:
+`bun run lint:md` (markdownlint-cli2) and `bun run lint:md-links`
+(`@osloer-industries/markdown-link-check`). CI **lint** runs both via `ci:lint`.
 
 ## Architecture (summary)
 
@@ -85,6 +96,19 @@ bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 - Type escape hatches are banned (see
   [guidelines-reference](docs/agent/guidelines-reference.md#typescript)); fix violations with real types, guards, or
   Zod — never silence lint.
+
+| Instead of | Do |
+| --- | --- |
+| `JSON.parse(s) as T`, `res.json() as T` | `Schema.parse(...)` / `safeParse` (Zod) |
+| `x as Foo` to narrow a union | a type guard, `in` / discriminant checks, or exhaustive `switch` |
+| `{} as Config` for a partial build | build the full object, or type `Partial<Config>` and validate |
+| `value as unknown as T` in tests | typed fixture builders; see `src/lib/test-assert.ts` (`expectDefined`, `expectAt`) |
+| `arr[0]!`, `map.get(k)!` | destructure and guard; in tests use `expectDefined(v)` then use `v` |
+| `el as HTMLInputElement` (DOM) | `if (el instanceof HTMLInputElement)` |
+| `any` | `unknown` + narrowing, generics, or a schema |
+| `@ts-expect-error` in tests for invalid input | build the bad input as `unknown` and pass it through the real parser |
+| `x!: T` class field | constructor initialisation or `T \| undefined` with narrowing |
+
 - When you add or change a command, update the feature catalog in `docs/agent/guidelines-reference.md` and
   `src/vakt.sh`.
 

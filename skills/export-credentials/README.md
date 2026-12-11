@@ -9,7 +9,7 @@ Securely manage credentials across repositories and environments without exposin
 
 This repository contains three complementary skills that form a secure credential management pipeline:
 
-```
+```text
 credential-best-practices  →  audit-credentials  →  export-credentials
          ↓                           ↓                       ↓
 ~/.agents/credential-        ~/.agents/audit-          GitHub Secrets
@@ -17,7 +17,7 @@ credential-best-practices  →  audit-credentials  →  export-credentials
 ```
 
 | Skill | Purpose |
-|-------|---------|
+| ------- | --------- |
 | **credential-best-practices** | Interactive wizard to set up secure local credential stores |
 | **audit-credentials** | Validates your setup, checks rotation, history, permissions |
 | **export-credentials** (this skill) | Deploys credentials to GitHub Secrets without exposing to AI |
@@ -39,11 +39,12 @@ Verify credentials never leak through any code path:
 
 ### Basic Usage
 
-```
+```text
 "Add my credentials to owner/repo"
 ```
 
 The skill will:
+
 1. Auto-detect your credential store (Keychain on macOS, `pass` on Linux, environment variables)
 2. Find all available credentials
 3. Generate a Bash script to add them to GitHub Secrets
@@ -53,17 +54,20 @@ The skill will:
 ### Common Tasks
 
 **Add credentials to GitHub:**
-```
+
+```text
 Add all my credentials from Keychain to github.com/owner/my-project
 ```
 
 **Create a local .env file:**
-```
+
+```text
 Generate a .env file with my API keys (don't commit this!)
 ```
 
 **Deploy to a specific repository:**
-```
+
+```text
 Set up secrets for owner/repo
 ```
 
@@ -95,22 +99,26 @@ The skill is centrally managed and synced automatically:
 ### "gh CLI not found"
 
 **macOS:**
+
 ```bash
 brew install gh
 ```
 
 **Linux (Ubuntu/Debian):**
+
 ```bash
 sudo apt update
 sudo apt install gh
 ```
 
 **Linux (Fedora/RHEL):**
+
 ```bash
 sudo dnf install gh
 ```
 
 Then authenticate:
+
 ```bash
 gh auth login
 ```
@@ -143,6 +151,7 @@ brew install pass
 ```
 
 Then initialize:
+
 ```bash
 pass init your-gpg-key-id
 ```
@@ -178,6 +187,7 @@ export MY_API_KEY="secret_value"
 ### Script failed to execute
 
 Check that:
+
 1. You have write access to the target repository
 2. `gh` is authenticated: `gh auth status`
 3. The repository exists: `gh repo view owner/repo`
@@ -212,6 +222,7 @@ Check that:
 ## Support
 
 For issues or questions:
+
 1. Check this README's Troubleshooting section
 2. Review the SKILL.md for detailed documentation
 3. Check skill logs: `cat ~/.claude/debug/*.log`

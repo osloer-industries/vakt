@@ -33,7 +33,7 @@ describe("AuditStore", () => {
     store.recordSync({ providers: ["cursor", "gemini"], servers: ["github"], dryRun: false });
     const syncs = store.recentSyncs(5);
     expect(syncs).toHaveLength(1);
-    const providers = JSON.parse(expectAt(syncs, 0, "sync row").providers);
+    const providers: unknown = JSON.parse(expectAt(syncs, 0, "sync row").providers);
     expect(providers).toContain("cursor");
   });
 
