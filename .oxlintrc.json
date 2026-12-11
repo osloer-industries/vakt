@@ -53,6 +53,22 @@
         "max-lines-per-function": "off",
         "max-params": "off"
       }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/scripts/**"],
+                "message": "src/ must not import from scripts/ (see docs/agent/guidelines-reference.md)."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**"]
