@@ -129,6 +129,7 @@ Update this table when adding or shipping commands.
 | --------- | --------- | ----------- |
 | Initialization | `vakt init` | `commands/init.ts` |
 | Sync to providers | `vakt sync [--dry-run] [--mcp-only] [--skills-only]` | `commands/sync.ts`, `lib/resolver.ts` |
+| Instruction checks | `vakt doctor [project...] [--strict]` | `commands/doctor.ts` |
 | Add MCP server | `vakt add-server <name> <cmd> [args]` | `commands/add-server.ts`, `lib/registry.ts` |
 | Add skill | `vakt add-skill <path>` | `commands/add-skill.ts` |
 | Config | `vakt config [get\|set\|list]` | `commands/config.ts` |
@@ -181,9 +182,11 @@ Resolved at sync via `resolveSecretRefs()` in `src/lib/secrets.ts`:
 1. `loadAgentConfig()` → `loadMcpConfig()` → `loadProviders()`
 2. Per enabled provider: `resolveAll()` (secrets + paths)
 3. `formatForProvider()` → `writeJsonConfig()` or `toToml()`
-4. `syncInstructionsToProviders()` — sync `AGENTS.md` to provider instruction paths (not `CLAUDE.md` / `GEMINI.md`)
-5. `syncSkills()` — symlink skills into provider dirs
+4. `syncSkills()` — symlink skills only where `providers.json` marks `skills.method: "symlink"` (Claude Code bridge)
+5. Policy → Claude `settings.json` hooks (`UserPromptSubmit`) and permissions when `policy.tools` is set
 6. Claude (`syncMethod: "cli"`): `claude mcp remove` + `claude mcp add`
+
+AGENTS.md / project instructions are **not** synced — use `vakt doctor` for Claude suppressor warnings.
 
 ## Adding a command
 
@@ -221,6 +224,9 @@ Org-wide rules live in the **Agent workflow** block in `AGENTS.md`. Workflows un
 
 Pin `osloer-industries/.github` reusables by full SHA with `# v0.x.y`. Dependabot groups `osloer-reusables`. No local
 actionlint/zizmor/CodeQL init forks.
+
+`ci:lint` runs **shellcheck** on all repo shell scripts (`*.sh`, `*.bash`, and bash/sh shebang files such as Husky
+hooks), using a release binary pinned by version and SHA-256 (`scripts/shellcheck-release.ts`).
 
 ## SonarCloud
 

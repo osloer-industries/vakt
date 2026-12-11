@@ -29,7 +29,8 @@ get_backend() {
   fi
   local config_file="${AGENTS_DIR:-$HOME/.agents}/config.json"
   if [[ -f "$config_file" ]]; then
-    local backend=$(python3 -c "import json; print(json.load(open('$config_file')).get('secretsBackend', 'auto'))" 2>/dev/null || echo "auto")
+    local backend
+    backend=$(python3 -c "import json; print(json.load(open('$config_file')).get('secretsBackend', 'auto'))" 2>/dev/null || echo "auto")
     if [[ "$backend" != "auto" ]]; then
       echo "$backend"
       return 0
@@ -43,7 +44,8 @@ get_backend() {
 secrets_set() {
   local key="$1"
   local value="$2"
-  local backend=$(get_backend)
+  local backend
+  backend=$(get_backend)
   local service="${AGENTS_SERVICE:-vakt}"
   
   case "$backend" in
@@ -77,7 +79,8 @@ secrets_set() {
 # Usage: secrets_get <key>
 secrets_get() {
   local key="$1"
-  local backend=$(get_backend)
+  local backend
+  backend=$(get_backend)
   local service="${AGENTS_SERVICE:-vakt}"
   
   case "$backend" in
@@ -111,7 +114,8 @@ secrets_get() {
 # Usage: secrets_delete <key>
 secrets_delete() {
   local key="$1"
-  local backend=$(get_backend)
+  local backend
+  backend=$(get_backend)
   local service="${AGENTS_SERVICE:-vakt}"
   
   case "$backend" in
@@ -138,7 +142,8 @@ secrets_delete() {
 # List all secrets keys (not values)
 # Usage: secrets_list
 secrets_list() {
-  local backend=$(get_backend)
+  local backend
+  backend=$(get_backend)
   local service="${AGENTS_SERVICE:-vakt}"
   
   case "$backend" in
@@ -165,7 +170,8 @@ secrets_list() {
 # Usage: secrets_has <key>
 secrets_has() {
   local key="$1"
-  local value=$(secrets_get "$key")
+  local value
+  value=$(secrets_get "$key")
   [[ -n "$value" ]]
 }
 
@@ -188,7 +194,8 @@ print(output)
 # Interactive secret setup
 # Usage: secrets_interactive
 secrets_interactive() {
-  local backend=$(get_backend)
+  local backend
+  backend=$(get_backend)
   echo ""
   echo -e "\033[1mSecrets Management\033[0m"
   echo -e "Backend: \033[36m$backend\033[0m"
@@ -201,7 +208,8 @@ secrets_interactive() {
     return 1
   fi
   
-  local required_keys=$(python3 -c "
+  local required_keys
+  required_keys=$(python3 -c "
 import json, re
 with open('$mcp_config') as f:
     raw = f.read()
@@ -218,7 +226,8 @@ print('\n'.join(keys))
   echo ""
   while IFS= read -r key; do
     [[ -z "$key" ]] && continue
-    local existing=$(secrets_get "$key")
+    local existing
+    existing=$(secrets_get "$key")
     if [[ -n "$existing" ]]; then
       echo -e "  \033[32m✓\033[0m $key \033[2m(already set)\033[0m"
     else
@@ -232,7 +241,8 @@ print('\n'.join(keys))
   
   while IFS= read -r key; do
     [[ -z "$key" ]] && continue
-    local existing=$(secrets_get "$key")
+    local existing
+    existing=$(secrets_get "$key")
     local prompt="\033[1m$key\033[0m"
     [[ -n "$existing" ]] && prompt="$prompt \033[2m(press enter to keep current)\033[0m"
     echo -ne "  $prompt: "
