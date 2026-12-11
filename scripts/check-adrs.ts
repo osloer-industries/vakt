@@ -4,13 +4,23 @@
  * Run: bun run scripts/check-adrs.ts
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ADR_DIR = join(import.meta.dir, "..", "docs", "adr");
+const ADR_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "adr");
 const REQUIRED_SECTIONS = ["## Context", "## Decision", "## Alternatives Considered", "## Consequences"];
 const VALID_STATUSES    = ["proposed", "accepted", "deprecated", "superseded"];
 
 let errors = 0;
+
+function readFrontmatterScalar(block: string, key: string): string | undefined {
+  for (const line of block.split("\n")) {
+    if (line.startsWith(`${key}:`)) {
+      return line.slice(key.length + 1).trim();
+    }
+  }
+  return undefined;
+}
 
 function fail(file: string, msg: string): void {
   process.stderr.write(`  ✗  ${file}: ${msg}\n`);
@@ -30,7 +40,7 @@ for (const file of files) {
   const content = readFileSync(join(ADR_DIR, file), "utf-8");
 
   // Frontmatter
-  const fm = content.match(/^---\n([\s\S]*?)\n---/);
+  const fm = /^---\n([\s\S]*?)\n---/.exec(content);
   if (!fm) {
     fail(file, "missing YAML frontmatter (expected --- block at top)");
     continue;
@@ -41,8 +51,8 @@ for (const file of files) {
     fail(file, "empty YAML frontmatter block");
     continue;
   }
-  const status = fmText.match(/^status:\s*(.+)$/m)?.[1]?.trim().toLowerCase();
-  const date   = fmText.match(/^date:\s*(.+)$/m)?.[1]?.trim();
+  const status = readFrontmatterScalar(fmText, "status")?.toLowerCase();
+  const date = readFrontmatterScalar(fmText, "date");
 
   if (!status) fail(file, "frontmatter missing 'status' field");
   else if (!VALID_STATUSES.some(s => status.startsWith(s)))

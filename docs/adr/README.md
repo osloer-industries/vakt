@@ -2,11 +2,15 @@
 
 This directory contains Architecture Decision Records (ADRs) for vakt.
 
-An ADR documents a significant architectural decision: the context that drove it, the decision made, the alternatives considered, and the consequences. ADRs are immutable logs — when a decision is reversed or superseded, a new ADR is added rather than editing the old one.
+An ADR documents a significant architectural decision: the context that drove it, the decision made, the alternatives
+considered, and the consequences. ADRs are immutable logs — when a decision is reversed or superseded, a new ADR is
+added rather than editing the old one.
 
 ## Format
 
-We use a lightweight hybrid of [Michael Nygard's format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) and [MADR](https://adr.github.io/madr/).
+We use a lightweight hybrid of [Michael Nygard's
+format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) and
+[MADR](https://adr.github.io/madr/).
 
 ```text
 NNNN-kebab-case-title.md
@@ -15,7 +19,7 @@ NNNN-kebab-case-title.md
 Each ADR contains:
 
 | Section | Description |
-|---------|-------------|
+| --------- | ------------- |
 | **Title** | Short noun phrase — what was decided |
 | **Date** | YYYY-MM-DD of the decision |
 | **Status** | `Proposed` → `Accepted` → `Deprecated` / `Superseded by [NNNN](link)` |
@@ -27,7 +31,7 @@ Each ADR contains:
 ## Statuses
 
 | Status | Meaning |
-|--------|---------|
+| -------- | --------- |
 | `Proposed` | Under discussion, not yet in effect |
 | `Accepted` | Decision is in effect |
 | `Deprecated` | No longer relevant (e.g. feature removed) |
@@ -42,7 +46,8 @@ Each ADR contains:
 
 ## Index
 
-| # | Title | Status |
-|---|-------|--------|
-| [0001](./0001-use-adr-for-architectural-decisions.md) | Use ADR for architectural decisions | Accepted |
-| [0002](./0002-model-router.md) | Model router: OpenAI-compatible local proxy for multi-backend LLM routing | Accepted |
+| #                                                                                        | Title                                                                       | Status   |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------- |
+| [0001](./0001-use-adr-for-architectural-decisions.md)                                    | Use ADR for architectural decisions                                         | Accepted |
+| [0002](./0002-model-router.md)                                                           | Model router: OpenAI-compatible local proxy for multi-backend LLM routing   | Accepted |
+| [0006](./0006-oxlint-replaces-typescript-eslint.md)                                      | Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane      | Proposed |

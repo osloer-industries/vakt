@@ -1,17 +1,4 @@
-export interface RtkWrapOptions {
-  command: string;
-  args?: string[];
-  cwd?: string;
-  env?: Record<string, string>;
-  timeoutMs?: number;
-}
-
-export interface RtkWrapResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-  tokenSavings?: number;
-}
+import type { RtkWrapOptions, RtkWrapResult } from "./schemas";
 
 async function runProcess(
   argv: string[],
@@ -40,12 +27,8 @@ async function runProcess(
 
 /** Check if RTK is installed and available in PATH. */
 export async function isRtkAvailable(): Promise<boolean> {
-  try {
-    const { exitCode } = await runProcess(["rtk", "--version"], { timeoutMs: 5_000 });
-    return exitCode === 0;
-  } catch {
-    return false;
-  }
+  const { exitCode } = await runProcess(["rtk", "--version"], { timeoutMs: 5_000 });
+  return exitCode === 0;
 }
 
 /** Wrap a command with RTK for token compression (`rtk wrap -- <cmd> ...`). */
@@ -58,7 +41,13 @@ export async function rtkWrap(options: RtkWrapOptions): Promise<RtkWrapResult> {
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
   };
 
-  if (await isRtkAvailable()) {
+  let useRtk = false;
+  try {
+    useRtk = await isRtkAvailable();
+  } catch {
+    useRtk = false;
+  }
+  if (useRtk) {
     const wrapped = await runProcess(["rtk", "wrap", "--", command, ...args], runOpts);
     const tokenSavings = parseTokenSavings(wrapped.stderr);
     return {
@@ -77,24 +66,20 @@ function parseTokenSavings(stderr: string): number | undefined {
   return Number.parseInt(digits, 10);
 }
 
-/** Compress text via RTK or a basic deduplication fallback. */
-export async function compressWithRtk(text: string): Promise<string> {
-  if (!(await isRtkAvailable())) {
-    return basicDeduplication(text);
+/** Run `rtk compress` on stdin text; throws when RTK is missing or compress fails. */
+export async function compressViaRtkCli(text: string): Promise<string> {
+  const { exitCode, stdout } = await runProcess(["rtk", "compress"], {
+    stdin: text,
+    timeoutMs: 30_000,
+  });
+  if (exitCode !== 0) {
+    throw new Error("rtk compress exited with non-zero status");
   }
-
-  try {
-    const { exitCode, stdout } = await runProcess(["rtk", "compress"], {
-      stdin: text,
-      timeoutMs: 30_000,
-    });
-    return exitCode === 0 ? stdout : basicDeduplication(text);
-  } catch {
-    return basicDeduplication(text);
-  }
+  return stdout;
 }
 
-function basicDeduplication(text: string): string {
+/** Line-level deduplication fallback when RTK is unavailable. */
+export function deduplicateRepeatedLines(text: string): string {
   const lines = text.split("\n");
   const result: string[] = [];
   let currentLine = "";

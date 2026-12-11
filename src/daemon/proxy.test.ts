@@ -79,7 +79,7 @@ describe("createProxy", () => {
     expect(denied).toHaveLength(1);
     expect(denied[0]).toContain("denied by policy");
     expect(denied[0]).toContain("delete_repo");
-    expect(forward.length).toBe(0);
+    expect(forward).toHaveLength(0);
   });
 
   it("records denied call in audit store", () => {

@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { existsSync, readFileSync } from "fs";
+import { existsSync, readFileSync } from "node:fs";
 import { PID_PATH, sendToDaemon } from "../daemon/ipc";
 import { DaemonStatusDataSchema } from "../lib/schemas";
 import { runDaemon } from "../daemon/index";

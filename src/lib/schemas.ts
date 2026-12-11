@@ -263,14 +263,8 @@ export const ProviderSchema = z
       path: z.union([z.string(), PlatformStringMapSchema]),
       method: z.enum(["symlink", "native"]),
     }),
-    /**
-     * AGENTS.md standard — symlink or copy ~/.agents/AGENTS.md to the provider path.
-     * Use AGENTS.md filenames only (not CLAUDE.md / GEMINI.md). Cursor uses rules hooks instead.
-     */
-    instructions: z.object({
-      path: PlatformStringMapSchema,
-      method: z.enum(["symlink", "copy"]),
-    }).optional(),
+    /** Claude only: inject policy context via nested hooks in settings.json */
+    policyHooks: z.literal(true).optional(),
     /**
      * Path to the provider's native permissions config file, keyed by platform.
      * When present and policy.tools is non-empty, vakt sync writes a managed
@@ -293,16 +287,6 @@ export const ProviderSchema = z
   );
 
 export const ProvidersSchema = z.record(z.string(), ProviderSchema);
-
-export const HookProviderIdSchema = z.enum([
-  "claude",
-  "cursor",
-  "gemini",
-  "codex",
-  "windsurf",
-  "vibe",
-  "opencode",
-]);
 
 export type StdioServer = z.infer<typeof StdioServerSchema>;
 export type HttpServer = z.infer<typeof HttpServerSchema>;
@@ -548,6 +532,51 @@ export const DaemonStatusDataSchema = z.object({
   ),
 });
 
+// ── Claude policy hooks (settings.json) ─────────────────────────────────────
+
+export const PolicyHookResultActionSchema = z.enum([
+  "created",
+  "updated",
+  "removed",
+  "skipped",
+  "dry-run",
+]);
+
+export type PolicyHookResultAction = z.infer<typeof PolicyHookResultActionSchema>;
+
+export interface PolicyHookResult {
+  written: boolean;
+  path: string;
+  action: PolicyHookResultAction;
+}
+
+export const ClaudeCommandHookHandlerSchema = z.object({
+  type: z.literal("command"),
+  command: z.string(),
+});
+
+export const ClaudeHookMatcherGroupSchema = z.object({
+  matcher: z.string().optional(),
+  hooks: z.array(ClaudeCommandHookHandlerSchema),
+});
+
+export const ClaudeSettingsHooksSchema = z.record(z.string(), z.array(ClaudeHookMatcherGroupSchema));
+
+/** Subset of ~/.claude/settings.json validated before vakt merges policy hooks. */
+export const ClaudeSettingsForPolicyHooksSchema = z
+  .object({
+    hooks: ClaudeSettingsHooksSchema.optional(),
+  })
+  .passthrough();
+
+export type ClaudeSettingsForPolicyHooks = z.infer<typeof ClaudeSettingsForPolicyHooksSchema>;
+
+export const DoctorCommandOptionsSchema = z.object({
+  strict: z.boolean().optional(),
+});
+
+export type DoctorCommandOptions = z.infer<typeof DoctorCommandOptionsSchema>;
+
 // ── JSON-RPC (stdio MCP transport) ────────────────────────────────────────────
 
 export const JsonRpcFrameSchema = z.object({
@@ -561,22 +590,6 @@ export const JsonRpcFrameSchema = z.object({
 
 export type JsonRpcFrame = z.infer<typeof JsonRpcFrameSchema>;
 
-// ── Provider hook config ──────────────────────────────────────────────────────
-
-export const HookConfigSchema = z.object({
-  hooks: z
-    .array(
-      z.object({
-        name: z.string(),
-        command: z.string(),
-        events: z.array(z.string()),
-      }),
-    )
-    .optional(),
-});
-
-export type HookConfig = z.infer<typeof HookConfigSchema>;
-
 // ── NPM attestations (verify) ─────────────────────────────────────────────────
 
 export const NpmAttestationsResponseSchema = z.object({
@@ -589,3 +602,20 @@ export const NpmAttestationsResponseSchema = z.object({
     )
     .optional(),
 });
+
+export const RtkWrapOptionsSchema = z.object({
+  command: z.string(),
+  args: z.array(z.string()).optional(),
+  cwd: z.string().optional(),
+  env: z.record(z.string(), z.string()).optional(),
+  timeoutMs: z.number().optional(),
+});
+export type RtkWrapOptions = z.infer<typeof RtkWrapOptionsSchema>;
+
+export const RtkWrapResultSchema = z.object({
+  stdout: z.string(),
+  stderr: z.string(),
+  exitCode: z.number(),
+  tokenSavings: z.number().optional(),
+});
+export type RtkWrapResult = z.infer<typeof RtkWrapResultSchema>;

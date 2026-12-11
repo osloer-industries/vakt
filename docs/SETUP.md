@@ -2,7 +2,7 @@
 
 ## Step 1: Create GitHub Organization (2 minutes)
 
-1. Go to https://github.com/account/organizations/new
+1. Go to <https://github.com/account/organizations/new>
 2. Choose "Free" plan
 3. Organization name: `vakt-dev` (or `vakt-project` if unavailable)
 4. Contact email: your email
@@ -10,14 +10,14 @@
 
 ## Step 2: Transfer Repository (2 minutes)
 
-1. Go to https://github.com/tn819/vakt/settings
+1. Go to <https://github.com/tn819/vakt/settings>
 2. Scroll to "Danger Zone" → "Transfer ownership"
 3. Type `vakt-dev/vakt` (or whatever org name you chose)
 4. Confirm transfer
 
 ## Step 3: Enable GitHub Pages (1 minute)
 
-1. Go to https://github.com/vakt-dev/vakt/settings/pages
+1. Go to <https://github.com/vakt-dev/vakt/settings/pages>
 2. Source: "Deploy from a branch"
 3. Branch: `main` → `/docs`
 4. Save
@@ -39,6 +39,6 @@ url: https://YOUR-ORG-NAME.github.io
 - Free forever
 - Ready for custom domain later
 
-## Done!
+## Done
 
 The site is already configured and ready. After transfer and Pages enablement, it will be live in ~2 minutes.

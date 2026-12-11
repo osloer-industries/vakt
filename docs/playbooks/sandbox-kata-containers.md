@@ -5,11 +5,13 @@ status: planned (#62)
 
 # Sandbox Playbook — Kata Containers
 
-Kata Containers combines VM-level isolation with the container UX. Each container gets its own lightweight hypervisor kernel, providing stronger isolation than standard Docker but with OCI-compatible tooling. It is the recommended backend for Kubernetes-based deployments.
+Kata Containers combines VM-level isolation with the container UX. Each container gets its own lightweight hypervisor
+kernel, providing stronger isolation than standard Docker but with OCI-compatible tooling. It is the recommended backend
+for Kubernetes-based deployments.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider kata --repo <url>
          │
          ▼
@@ -27,7 +29,7 @@ Pod with kata-qemu / kata-fc runtime class
 ## Prerequisites
 
 | Requirement | Notes |
-|-------------|-------|
+| ------------- | ------- |
 | Kubernetes cluster (1.24+) | Local: k3s, kind (with kata), or minikube |
 | Kata Containers installed on nodes | See install below |
 | `kata-qemu` or `kata-fc` RuntimeClass | Created during Kata install |
@@ -104,7 +106,8 @@ vakt runtime set secure-coder kata
 
 ## How to implement — `SandboxProvider` backend (issue #62)
 
-The Kata backend creates a Kubernetes Pod with the `kata-qemu` runtime class, then uses `kubectl exec` or the Kubernetes exec subresource for commands.
+The Kata backend creates a Kubernetes Pod with the `kata-qemu` runtime class, then uses `kubectl exec` or the Kubernetes
+exec subresource for commands.
 
 ```typescript
 // src/lib/sandbox/kata.ts  (to be created — see issue #62)

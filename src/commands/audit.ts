@@ -3,11 +3,12 @@ import { join, basename } from "node:path";
 import type { Command } from "commander";
 import { AGENTS_DIR } from "../lib/config";
 import { AuditStore } from "../lib/audit";
-import { compressWithRtk } from "../lib/rtk";
+import { compressViaRtkCli, deduplicateRepeatedLines, isRtkAvailable } from "../lib/rtk";
+import { sanitizeForLog } from "../lib/safe-input";
 import { readSkillMeta, scanSkillHazards } from "../lib/skills";
 
 function parseDuration(s: string): number {
-  const m = /^(\d+)(h|d|w)$/.exec(s);
+  const m = /^(\d+)[hdw]$/.exec(s);
   if (!m) return 24 * 3_600_000;
   const n = Number(m[1]);
   const units: Record<string, number> = { h: 3_600_000, d: 86_400_000, w: 604_800_000 };
@@ -46,17 +47,37 @@ function printSkillRow(r: SkillRow): void {
   const toolsCol = ansi.dim(toolsStr).padEnd(COL.tools + 4);
   const scopedCol = (r.scoped ? ansi.green("✓") : ansi.yellow("⚠ no")).padEnd(COL.scoped + 9);
   const n        = r.hazards.length;
-  const hazCol   = n === 0 ? ansi.green("—") : ansi.red(`${n} finding${n > 1 ? "s" : ""}`);
+  const findingWord = n > 1 ? "findings" : "finding";
+  const hazCol = n === 0 ? ansi.green("—") : ansi.red(`${n} ${findingWord}`);
   console.log(`  ${nameCol} ${toolsCol} ${scopedCol} ${hazCol}`);
   for (const h of r.hazards) {
-    console.log(`    ${ansi.dim(`${h.file}:${h.line}`)}  ${ansi.yellow(h.pattern)}`); // NOSONAR — intentional CLI output of local scan results
+    const loc = `${sanitizeForLog(h.file)}:${String(h.line)}`;
+    console.log(`    ${ansi.dim(loc)}  ${ansi.yellow(sanitizeForLog(h.pattern))}`);
   }
 }
 
 function printSkillsSummary(unscoped: number, withHazards: number): void {
-  if (unscoped > 0)    console.log(`  ${ansi.yellow(`⚠ ${unscoped} unscoped skill${unscoped > 1 ? "s" : ""} — add allowed-tools to SKILL.md frontmatter`)}`); // NOSONAR
-  if (withHazards > 0) console.log(`  ${ansi.red(`✗ ${withHazards} skill${withHazards > 1 ? "s" : ""} with static hazard findings — review before syncing`)}`); // NOSONAR
+  if (unscoped > 0) {
+    console.log(`  ${ansi.yellow(`⚠ ${unscoped} unscoped skill${unscoped > 1 ? "s" : ""} — add allowed-tools to SKILL.md frontmatter`)}`);
+  }
+  if (withHazards > 0) {
+    console.log(`  ${ansi.red(`✗ ${withHazards} skill${withHazards > 1 ? "s" : ""} with static hazard findings — review before syncing`)}`);
+  }
   if (unscoped === 0 && withHazards === 0) console.log(`  ${ansi.green("✓ All skills scoped and no static hazards found")}`);
+}
+
+async function writeCompressedExport(payload: string): Promise<void> {
+  let output = payload;
+  try {
+    if (await isRtkAvailable()) {
+      output = await compressViaRtkCli(payload);
+    } else {
+      output = deduplicateRepeatedLines(payload);
+    }
+  } catch {
+    output = deduplicateRepeatedLines(payload);
+  }
+  console.log(output);
 }
 
 function printSkillsTable(rows: SkillRow[]): void {
@@ -142,7 +163,7 @@ export function registerAudit(program: Command): void {
       });
       const payload = JSON.stringify(rows, null, 2);
       if (opts.compressRtk) {
-        console.log(await compressWithRtk(payload));
+        await writeCompressedExport(payload);
         return;
       }
       console.log(payload);

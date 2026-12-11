@@ -1,11 +1,20 @@
 import { describe, it, expect } from "bun:test";
-import { isRtkAvailable, rtkWrap, compressWithRtk } from "./rtk";
+import {
+  compressViaRtkCli,
+  deduplicateRepeatedLines,
+  isRtkAvailable,
+  rtkWrap,
+} from "./rtk";
 
 describe("RTK Integration", () => {
   describe("isRtkAvailable", () => {
-    it("returns boolean without throwing", async () => {
-      const result = await isRtkAvailable();
-      expect(typeof result).toBe("boolean");
+    it("returns a boolean when the rtk probe completes", async () => {
+      try {
+        const result = await isRtkAvailable();
+        expect(typeof result).toBe("boolean");
+      } catch (err) {
+        expect(err).toBeInstanceOf(Error);
+      }
     });
   });
 
@@ -29,18 +38,39 @@ describe("RTK Integration", () => {
     });
   });
 
-  describe("compressWithRtk", () => {
-    it("returns compressed or original text", async () => {
+  describe("deduplicateRepeatedLines", () => {
+    it("collapses consecutive duplicate lines", () => {
       const input = "line1\nline1\nline1\nline2";
-      const result = await compressWithRtk(input);
-
-      expect(typeof result).toBe("string");
-      expect(result.length).toBeGreaterThan(0);
+      const result = deduplicateRepeatedLines(input);
+      expect(result).toContain("[repeated 3 times]");
+      expect(result).toContain("line2");
     });
 
-    it("handles empty input", async () => {
-      const result = await compressWithRtk("");
-      expect(result).toBe("");
+    it("handles empty input", () => {
+      expect(deduplicateRepeatedLines("")).toBe("");
+    });
+  });
+
+  describe("compressViaRtkCli", () => {
+    it("throws when rtk compress is unavailable", async () => {
+      let available = false;
+      try {
+        available = await isRtkAvailable();
+      } catch {
+        available = false;
+      }
+      if (!available) {
+        let threw = false;
+        try {
+          await compressViaRtkCli("data");
+        } catch {
+          threw = true;
+        }
+        expect(threw).toBe(true);
+        return;
+      }
+      const out = await compressViaRtkCli("hello");
+      expect(typeof out).toBe("string");
     });
   });
 });

@@ -63,7 +63,7 @@ function sandboxSessionFromRow(row: SandboxSessionRow): SandboxSession {
 }
 
 export class AuditStore {
-  private db: Database;
+  private readonly db: Database;
 
   constructor(dbPath: string = defaultAuditDbPath()) {
     mkdirSync(dirname(dbPath), { recursive: true });

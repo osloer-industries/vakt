@@ -7,29 +7,22 @@ const noop = () => {};
 const lineReader = (value: string | null): (() => Promise<string | null>) => () => Promise.resolve(value);
 
 describe("promptBoolean", () => {
-  test("returns true when user enters 'y'", async () => {
-    const result = await promptBoolean("Question?", false, lineReader("y"), noop);
-    expect(result).toBe(true);
+  test.each([
+    ["y", true],
+    ["Y", true],
+    ["  y  ", true],
+  ] as const)("returns true when user enters %j", async (input, expected) => {
+    const result = await promptBoolean("Question?", false, lineReader(input), noop);
+    expect(result).toBe(expected);
   });
 
-  test("returns true when user enters 'Y'", async () => {
-    const result = await promptBoolean("Question?", false, lineReader("Y"), noop);
-    expect(result).toBe(true);
-  });
-
-  test("returns false when user enters 'n'", async () => {
-    const result = await promptBoolean("Question?", false, lineReader("n"), noop);
-    expect(result).toBe(false);
-  });
-
-  test("returns false when user enters anything other than y", async () => {
-    const result = await promptBoolean("Question?", false, lineReader("yes"), noop);
-    expect(result).toBe(false);
-  });
-
-  test("returns false when user enters empty string", async () => {
-    const result = await promptBoolean("Question?", false, lineReader(""), noop);
-    expect(result).toBe(false);
+  test.each([
+    ["n", false],
+    ["yes", false],
+    ["", false],
+  ] as const)("returns false when user enters %j", async (input, expected) => {
+    const result = await promptBoolean("Question?", false, lineReader(input), noop);
+    expect(result).toBe(expected);
   });
 
   test("returns defaultValue when EOF (null)", async () => {
@@ -42,10 +35,6 @@ describe("promptBoolean", () => {
     expect(result).toBe(true);
   });
 
-  test("trims whitespace from input", async () => {
-    const result = await promptBoolean("Question?", false, lineReader("  y  "), noop);
-    expect(result).toBe(true);
-  });
 });
 
 describe("readLineFromStream", () => {
