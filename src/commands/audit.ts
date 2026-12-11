@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, basename } from "node:path";
 import type { Command } from "commander";
+import type { AuditExportCommandOptions } from "../lib/schemas";
 import { AGENTS_DIR } from "../lib/config";
 import { AuditStore } from "../lib/audit";
 import { compressViaRtkCli, deduplicateRepeatedLines, isRtkAvailable } from "../lib/rtk";
@@ -153,7 +154,7 @@ export function registerAudit(program: Command): void {
     .option("--since <iso-date>", "only events after this date")
     .option("--limit <n>", "max rows", "10000")
     .option("--compress-rtk", "compress JSON export with RTK when installed")
-    .action(async (opts: { since?: string; limit?: string; compressRtk?: boolean }) => {
+    .action(async (opts: AuditExportCommandOptions) => {
       const store = new AuditStore();
       store.init();
       const since = opts.since ? new Date(opts.since).getTime() : 0;

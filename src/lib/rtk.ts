@@ -1,9 +1,6 @@
-import type { RtkWrapOptions, RtkWrapResult } from "./schemas";
+import type { RtkRunProcessOptions, RtkRunProcessResult, RtkWrapOptions, RtkWrapResult } from "./schemas";
 
-async function runProcess(
-  argv: string[],
-  opts: { cwd?: string; env?: Record<string, string>; timeoutMs?: number; stdin?: string },
-): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+async function runProcess(argv: string[], opts: RtkRunProcessOptions = {}): Promise<RtkRunProcessResult> {
   const proc = Bun.spawn(argv, {
     ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
     ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
