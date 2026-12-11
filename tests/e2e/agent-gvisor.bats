@@ -84,7 +84,7 @@ teardown() {
 @test "agent start: creates gVisor (runsc) container and returns session id" {
   skip_if_missing docker
   skip_if_missing runsc
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   vakt config set runtime.gvisor.backend docker
   vakt config set runtime.gvisor.runtime_class runsc
@@ -97,10 +97,9 @@ teardown() {
 @test "agent exec: runs command in gVisor container" {
   skip_if_missing docker
   skip_if_missing runsc
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
-  vakt config set runtime.gvisor.backend docker
-  vakt config set runtime.gvisor.runtime_class runsc
+  configure_gvisor_docker_runtime
   local session_id
   session_id=$(vakt agent start --provider gvisor --format id)
 
@@ -117,7 +116,7 @@ teardown() {
   if [[ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]] || [[ -z "${GCP_PROJECT:-}" ]]; then
     skip "GOOGLE_APPLICATION_CREDENTIALS / GCP_PROJECT not set"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   vakt config set runtime.gvisor.backend cloud-run
   vakt config set runtime.gvisor.project "$GCP_PROJECT"
@@ -130,10 +129,9 @@ teardown() {
 @test "agent destroy: gVisor session cleaned up after use" {
   skip_if_missing docker
   skip_if_missing runsc
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
-  vakt config set runtime.gvisor.backend docker
-  vakt config set runtime.gvisor.runtime_class runsc
+  configure_gvisor_docker_runtime
   local session_id
   session_id=$(vakt agent start --provider gvisor --format id)
 

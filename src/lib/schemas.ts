@@ -96,6 +96,8 @@ export const SkillsRegistryConfigSchema = z.object({
   token: z.string().optional(),
 });
 
+export type SkillsRegistryConfig = z.infer<typeof SkillsRegistryConfigSchema>;
+
 export const SkillsIndexEntrySchema = z.object({
   name: z.string(),
   url: z.string(),
@@ -498,6 +500,39 @@ export type ToolCallRow = z.infer<typeof ToolCallRowSchema>;
 export type SyncEventRow = z.infer<typeof SyncEventRowSchema>;
 export type SandboxSessionRow = z.infer<typeof SandboxSessionRowSchema>;
 export type RoutingEventRow = z.infer<typeof RoutingEventRowSchema>;
+
+// ── RTK (token compression) ───────────────────────────────────────────────────
+
+export interface RtkRunProcessOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+  stdin?: string;
+}
+
+export interface RtkRunProcessResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
+
+export interface RtkWrapOptions {
+  command: string;
+  args?: string[];
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+export interface RtkWrapResult extends RtkRunProcessResult {
+  tokenSavings?: number;
+}
+
+export interface AuditExportCommandOptions {
+  since?: string;
+  limit?: string;
+  compressRtk?: boolean;
+}
 
 // ── Daemon IPC ────────────────────────────────────────────────────────────────
 

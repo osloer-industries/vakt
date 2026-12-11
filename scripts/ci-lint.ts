@@ -60,3 +60,7 @@ ciExecFile(BunBin, ["run", "lint:md"], {
 ciExecFile(BunBin, ["run", "lint:md-links"], {
   pathPrefix: toolPathPrefix,
 });
+
+ciExecFile(BunBin, ["run", "lint:dup"], {
+  pathPrefix: toolPathPrefix,
+});

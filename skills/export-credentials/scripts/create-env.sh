@@ -11,47 +11,23 @@
 
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=skills/export-credentials/scripts/_credential-common.sh
+source "$SCRIPT_DIR/_credential-common.sh"
+
 OUTPUT_FILE="${1:-.env.local}"
 STORE="${STORE:-auto}"
 SERVICE_NAME="${SERVICE_NAME:-credentials}"
 CREDENTIALS_JSON="${CREDENTIALS_JSON:-.detected-credentials.json}"
 
-# Parse optional arguments
-while [[ $# -gt 1 ]]; do
-  case "$2" in
-    --store)
-      STORE="$3"
-      shift 2
-      ;;
-    --service)
-      SERVICE_NAME="$3"
-      shift 2
-      ;;
-    --creds-json)
-      CREDENTIALS_JSON="$3"
-      shift 2
-      ;;
-    *)
-      shift
-      ;;
-  esac
-done
+credential_parse_tail_options "${@:2}"
 
 if [[ ! -f "$CREDENTIALS_JSON" ]]; then
   echo "Error: $CREDENTIALS_JSON not found" >&2
   exit 1
 fi
 
-# Auto-detect credential store if needed
-if [[ "$STORE" = "auto" ]]; then
-  if command -v security >/dev/null 2>&1 && [[ "$(uname)" = "Darwin" ]]; then
-    STORE="keychain"
-  elif command -v pass >/dev/null 2>&1; then
-    STORE="pass"
-  else
-    STORE="env"
-  fi
-fi
+credential_auto_detect_store
 
 echo "Creating $OUTPUT_FILE from $STORE credentials..." >&2
 
@@ -76,26 +52,7 @@ CREDENTIALS=$(grep -o '"name":"[^"]*"' "$CREDENTIALS_JSON" | cut -d'"' -f4)
 WRITTEN_COUNT=0
 
 for cred_name in $CREDENTIALS; do
-  cred_value=""
-
-  # Read value based on credential store
-  case "$STORE" in
-    keychain)
-      cred_value=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
-      ;;
-    pass)
-      if [[ -f "$HOME/.password-store/$cred_name.gpg" ]]; then
-        cred_value=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
-      fi
-      ;;
-    env)
-      cred_value="${!cred_name:-}"
-      ;;
-    *)
-      echo "ERROR: Unknown credential store: $STORE" >&2
-      exit 1
-      ;;
-  esac
+  cred_value=$(credential_read_value "$cred_name") || exit 1
 
   if [[ -z "$cred_value" ]]; then
     echo "✗ Failed to read $cred_name from $STORE" >&2

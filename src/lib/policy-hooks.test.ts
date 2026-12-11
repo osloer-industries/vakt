@@ -80,6 +80,21 @@ describe("syncPolicyHooks (Claude nested settings)", () => {
     expect(String(handler.command)).toContain("vakt-policy.sh");
   });
 
+  it("escapes backslashes and quotes in hook JSON output", () => {
+    const trailSpecifier = 'echo "trail\\"';
+    const policyWithEscapes: Policy = {
+      ...policyWithTools,
+      tools: {
+        allow: [{ tool: "Bash", specifier: trailSpecifier }] satisfies ToolPermission[],
+        deny: [],
+      },
+    };
+    syncPolicyHooks(claude, policyWithEscapes, false);
+    const hookPath = join(TEST_HOME, ".claude", "hooks", "vakt-policy.sh");
+    const content = readFileSync(hookPath, "utf-8");
+    expect(content).toContain('echo \\"trail\\\\\\"');
+  });
+
   it("quotes hook paths that contain spaces in settings.json command", () => {
     expect(quoteHookScriptCommand("/Users/Jane Doe/.claude/hooks/vakt-policy.sh")).toBe(
       '"/Users/Jane Doe/.claude/hooks/vakt-policy.sh"',
