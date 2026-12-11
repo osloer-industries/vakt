@@ -1,218 +1,108 @@
 import { describe, it, expect } from "bun:test";
+import { spawnSync } from "bun";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 
-describe("extractToolMentions", () => {
-  it("extracts tool names from plan text", () => {
-    const planText = `
-Step 1: Read("file.txt")
-Step 2: Edit("content")
-Step 3: Bash("npm install")
-`;
-    const mentions = extractToolMentions(planText);
+const VAKT = join(dirname(fileURLToPath(import.meta.url)), "../vakt.sh");
 
-    expect(mentions.length).toBeGreaterThan(0);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Read")).toBe(true);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Edit")).toBe(true);
-    expect(mentions.some((m: { tool: string }) => m.tool === "Bash")).toBe(true);
+function runInAgents(
+  agentsDir: string,
+  args: string[],
+  input?: string,
+): { status: number | null; stdout: string; stderr: string } {
+  const result = spawnSync([VAKT, ...args], {
+    env: {
+      ...process.env,
+      AGENTS_DIR: agentsDir,
+      HOME: dirname(agentsDir),
+      AGENTS_SECRETS_BACKEND: "env",
+      VAKT_TEST_MODE: "1",
+    },
+    stdin: input === undefined ? undefined : new Blob([input]),
   });
-
-  it("handles numbered steps without 'Step' prefix", () => {
-    const planText = `
-1. Read("file")
-2. WebSearch("examples")
-3. Write("result")
-`;
-    const mentions = extractToolMentions(planText);
-
-    expect(mentions.length).toBeGreaterThan(0);
-  });
-
-  it("returns empty array for plan with no tools", () => {
-    const planText = `
-This is just a description
-with no tool calls
-`;
-    const mentions = extractToolMentions(planText);
-
-    expect(mentions).toHaveLength(0);
-  });
-
-  it("handles tools with arguments", () => {
-    const planText = `
-Step 1: Read("file.txt")
-Step 2: Bash("npm test")
-`;
-    const mentions = extractToolMentions(planText);
-
-    expect(mentions).toHaveLength(2);
-    expect(mentions[0]?.args).toBeDefined();
-    expect(mentions[1]?.args).toBeDefined();
-  });
-
-  it("is case insensitive for tool names", () => {
-    const planText = `
-step 1: read("file")
-step 2: edit("content")
-step 3: bash("command")
-`;
-    const mentions = extractToolMentions(planText);
-
-    expect(mentions.length).toBeGreaterThan(0);
-  });
-});
-
-describe("hasOutboundNetwork", () => {
-  it("detects curl in args", () => {
-    expect(hasOutboundNetwork("curl https://example.com")).toBe(true);
-    expect(hasOutboundNetwork("CURL https://example.com")).toBe(true);
-  });
-
-  it("detects wget in args", () => {
-    expect(hasOutboundNetwork("wget https://example.com")).toBe(true);
-    expect(hasOutboundNetwork("WGET https://example.com")).toBe(true);
-  });
-
-  it("detects fetch in args", () => {
-    expect(hasOutboundNetwork("fetch https://example.com")).toBe(true);
-    expect(hasOutboundNetwork("FETCH https://example.com")).toBe(true);
-  });
-
-  it("returns false for local commands", () => {
-    expect(hasOutboundNetwork("npm install")).toBe(false);
-    expect(hasOutboundNetwork("node script.js")).toBe(false);
-    expect(hasOutboundNetwork("echo hello")).toBe(false);
-  });
-
-  it("returns false for empty args", () => {
-    expect(hasOutboundNetwork("")).toBe(false);
-    expect(hasOutboundNetwork(undefined)).toBe(false);
-  });
-});
-
-describe("formatViolations", () => {
-  it("formats error violations", () => {
-    const violations = [
-      {
-        step: 1,
-        tool: "WebSearch",
-        rule: "policy",
-        severity: "error" as const,
-        suggestion: "Use allowed alternative",
-      },
-    ];
-
-    const output = formatViolations(violations);
-    expect(output).toContain("Step 1");
-    expect(output).toContain("WebSearch");
-    expect(output).toContain("denied");
-    expect(output).toContain("Use allowed alternative");
-  });
-
-  it("formats warning violations", () => {
-    const violations = [
-      {
-        step: 2,
-        tool: "Bash",
-        rule: "outbound-network",
-        severity: "warning" as const,
-        suggestion: "Use WebFetch instead",
-      },
-    ];
-
-    const output = formatViolations(violations);
-    expect(output).toContain("Step 2");
-    expect(output).toContain("Bash");
-    expect(output).toContain("warning");
-    expect(output).toContain("Use WebFetch instead");
-  });
-
-  it("formats multiple violations", () => {
-    const violations = [
-      {
-        step: 1,
-        tool: "WebSearch",
-        rule: "policy",
-        severity: "error" as const,
-      },
-      {
-        step: 3,
-        tool: "Bash",
-        rule: "outbound-network",
-        severity: "warning" as const,
-      },
-    ];
-
-    const output = formatViolations(violations);
-    expect(output).toContain("Step 1");
-    expect(output).toContain("Step 3");
-  });
-});
-
-function extractToolMentions(planText: string): Array<{ step: number; tool: string; args?: string }> {
-  const KNOWN_TOOLS = [
-    "Read", "Edit", "Write", "Bash", "WebSearch", "WebFetch",
-    "Grep", "GrepSearch", "Glob", "List", "Delete", "Apply"
-  ];
-
-  const mentions: Array<{ step: number; tool: string; args?: string }> = [];
-  const lines = planText.split("\n");
-
-  let stepNum = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line) continue;
-
-    const stepMatch = /^(?:Step\s+)?(\d+)[:.)\s]/i.exec(line);
-    if (stepMatch) {
-      stepNum = Number.parseInt(stepMatch[1] ?? "0", 10);
-    }
-
-    for (const tool of KNOWN_TOOLS) {
-      const regex = new RegExp(String.raw`\b${tool}\s*\(`, "i");
-      if (regex.test(line)) {
-        const open = line.indexOf("(");
-        const close = open === -1 ? -1 : line.indexOf(")", open + 1);
-        const args = close === -1 ? undefined : line.slice(open + 1, close);
-        mentions.push({
-          step: stepNum || i + 1,
-          tool,
-          ...(args === undefined ? {} : { args }),
-        });
-      }
-    }
-  }
-
-  return mentions;
+  return {
+    status: result.exitCode,
+    stdout: new TextDecoder().decode(result.stdout),
+    stderr: new TextDecoder().decode(result.stderr),
+  };
 }
 
-function hasOutboundNetwork(args: string | undefined): boolean {
-  if (!args) return false;
-  const OUTBOUND_NETWORK_PATTERNS = [
-    /curl\s+/i,
-    /wget\s+/i,
-    /fetch\s+/i,
-  ];
-  return OUTBOUND_NETWORK_PATTERNS.some((p) => p.test(args));
-}
-
-const red = (s: string) => s;
-const yellow = (s: string) => s;
-
-function formatViolations(violations: Array<{
-  step: number;
-  tool: string;
-  rule: string;
-  severity: "error" | "warning";
-  suggestion?: string;
-}>): string {
-  return violations.map((v) => {
-    const icon = v.severity === "error" ? red("✗") : yellow("⚠");
-    const lines = [
-      `Step ${v.step}: ${v.tool}`,
-      `  ${icon}  ${v.tool} — ${v.severity === "error" ? "denied" : "warning"} by ${v.rule}`,
-    ];
-    if (v.suggestion) {
-      lines.push(`     Suggestion: ${v.suggestion}`);
+describe("plan-validate command", () => {
+  it("plan-validate --help is available", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "vakt-plan-cmd-"));
+    const agentsDir = join(tmp, ".agents");
+    mkdirSync(agentsDir, { recursive: true });
+    try {
+      const r = runInAgents(agentsDir, ["plan-validate", "--help"]);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toContain("--ci");
+      expect(r.stdout).toContain("--server");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
     }
-    return lines.join("\n");
-  }).join("\n\n");
-}
+  });
+
+  it("exits 1 when AGENTS_DIR is missing", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "vakt-plan-cmd-"));
+    const agentsDir = join(tmp, ".agents");
+    const r = runInAgents(agentsDir, ["plan-validate"]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("Run 'vakt init' first");
+    rmSync(tmp, { recursive: true, force: true });
+  });
+
+  it("validates a plan file with no tool mentions", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "vakt-plan-cmd-"));
+    const agentsDir = join(tmp, ".agents");
+    mkdirSync(agentsDir, { recursive: true });
+    const planPath = join(tmp, "plan.md");
+    writeFileSync(planPath, "Only narrative text here.\n", "utf-8");
+    try {
+      const r = runInAgents(agentsDir, ["plan-validate", planPath]);
+      expect(r.status).toBe(0);
+      expect(r.stdout).toContain("No tool mentions");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("exits 1 with --ci when policy denies a tool", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "vakt-plan-cmd-"));
+    const agentsDir = join(tmp, ".agents");
+    mkdirSync(agentsDir, { recursive: true });
+    writeFileSync(
+      join(agentsDir, "policy.json"),
+      JSON.stringify({
+        version: "1",
+        default: "deny",
+        registryPolicy: "warn-unverified",
+        tools: { allow: ["Read"], deny: ["WebSearch"] },
+      }),
+      "utf-8",
+    );
+    const planPath = join(tmp, "plan.md");
+    writeFileSync(planPath, "Step 1: WebSearch(\"query\")\n", "utf-8");
+    try {
+      const r = runInAgents(agentsDir, ["plan-validate", "--ci", planPath]);
+      expect(r.status).toBe(1);
+      expect(r.stdout).toContain("error");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("reads plan text from stdin", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "vakt-plan-cmd-"));
+    const agentsDir = join(tmp, ".agents");
+    mkdirSync(agentsDir, { recursive: true });
+    try {
+      const r = runInAgents(agentsDir, ["plan-validate"], "Step 1: Read(\"x\")\n");
+      expect(r.status).toBe(0);
+      expect(r.stdout).toContain("Found 1 tool mention");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
