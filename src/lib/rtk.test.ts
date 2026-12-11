@@ -92,7 +92,7 @@ esac
   });
 
   it("isRtkAvailable returns true for mock rtk", async () => {
-    await expect(isRtkAvailable()).resolves.toBe(true);
+    expect(await isRtkAvailable()).toBe(true);
   });
 
   it("compressWithRtk uses rtk stdout on success", async () => {
