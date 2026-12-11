@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { ciExecFile, resolveCiBinary } from "./ci-env.ts";
 import { walkRepoFiles } from "./ci-fs.ts";
 import { runCountSuppressionsCli } from "./count-suppressions.ts";
+import { sonarjsEslintArgs } from "./lint-sonarjs.ts";
 
 const BashBin = resolveCiBinary("bash");
 const BunBin = resolveCiBinary("bun");
@@ -31,12 +32,19 @@ ciExecFile(BunBin, ["x", "oxlint", "-c", ".oxlintrc.json", "src", "scripts", "te
   pathPrefix: toolPathPrefix,
 });
 
-ciExecFile(BunBin, ["x", "eslint", "src/", "--ignore-pattern", "**/*.test.ts"], {
-  pathPrefix: toolPathPrefix,
-});
+// SonarJS lane on TypeScript 6 (docs/adr/0006); installed separately from the root.
+ciExecFile(NodeBin, sonarjsEslintArgs([]), { pathPrefix: toolPathPrefix });
 
 runCountSuppressionsCli(import.meta.url, []);
 
-ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts"], {
+ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["run", "lint:md"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["run", "lint:md-links"], {
   pathPrefix: toolPathPrefix,
 });

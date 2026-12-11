@@ -1,11 +1,9 @@
-## _Template: .github/ISSUE_TEMPLATE/bug_report.md_
-
+---
 name: Bug report
 about: Report a bug in vakt
 title: ''
 labels: bug
 assignees: ''
-
 ---
 
 ## Description
@@ -35,7 +33,7 @@ What actually happened.
 
 ## Output
 
-```
+```text
 Paste any relevant output here
 ```
 
