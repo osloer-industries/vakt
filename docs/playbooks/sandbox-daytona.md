@@ -5,11 +5,12 @@ status: planned (#62)
 
 # Sandbox Playbook — Daytona
 
-Daytona provides container-based dev environments with sub-200 ms cold starts. It has both a SaaS offering and a self-hosted option, making it well-suited for teams that want cloud convenience with the option to move on-prem.
+Daytona provides container-based dev environments with sub-200 ms cold starts. It has both a SaaS offering and a
+self-hosted option, making it well-suited for teams that want cloud convenience with the option to move on-prem.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider daytona --repo <url>
          │
          ▼
@@ -25,8 +26,8 @@ Container workspace (your repo cloned inside)
 ## Prerequisites
 
 | Requirement | Check |
-|-------------|-------|
-| Daytona account | https://daytona.io or self-hosted |
+| ------------- | ------- |
+| Daytona account | <https://daytona.io> or self-hosted |
 | API key | Dashboard → Settings → API Keys |
 | Daytona CLI (optional) | `npm install -g @daytonaio/cli` |
 
@@ -70,7 +71,7 @@ vakt runtime set my-coder daytona
 Daytona exposes a REST API. The key operations map cleanly to the `SandboxProvider` interface:
 
 | SandboxProvider method | Daytona API endpoint |
-|------------------------|----------------------|
+| ------------------------ | ---------------------- |
 | `create()` | `POST /workspace` |
 | `exec()` | `POST /workspace/{id}/exec` |
 | `writeFile()` | `PUT /workspace/{id}/files` |
@@ -121,6 +122,7 @@ export class DaytonaSandboxProvider implements SandboxProvider {
 Two options:
 
 **Option A — Docker local backend** (recommended for inner loop):
+
 ```bash
 # The Docker backend implements the same SandboxProvider interface.
 # Use it while building the Daytona integration — switch back with:
@@ -128,6 +130,7 @@ vakt runtime set my-coder docker
 ```
 
 **Option B — Daytona self-hosted in Docker Compose**:
+
 ```bash
 # Official single-node compose (requires Docker)
 curl -fsSL https://raw.githubusercontent.com/daytonaio/daytona/main/hack/compose.yml \

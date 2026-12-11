@@ -29,11 +29,11 @@ For each: name it, describe it briefly, explain why it was not chosen.
 At minimum list one alternative — a decision without alternatives is a foregone conclusion, not a decision.
 -->
 
-### Option A: ...
+### Option A
 
 **Why not chosen:**
 
-### Option B: ...
+### Option B
 
 **Why not chosen:**
 

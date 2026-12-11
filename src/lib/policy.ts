@@ -107,9 +107,20 @@ function uniqueSortedStrings(values: string[]): string[] {
   return copy;
 }
 
+const GLOB_REGEX_ESCAPE = new Set([".", "+", "^", "$", "{", "}", "(", ")", "|", "[", "]", "\\"]);
+
 /** Convert a simple glob pattern (only * as wildcard) to a RegExp. */
 function globToRegex(pattern: string): RegExp {
-  const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+  let escaped = "";
+  for (const ch of pattern) {
+    if (ch === "*") {
+      escaped += ".*";
+    } else if (GLOB_REGEX_ESCAPE.has(ch)) {
+      escaped += "\\" + ch;
+    } else {
+      escaped += ch;
+    }
+  }
   return new RegExp(`^${escaped}$`);
 }
 
@@ -170,7 +181,7 @@ function allowPathHit(
 }
 
 export class PolicyEngine {
-  constructor(private policy: Policy) {}
+  constructor(private readonly policy: Policy) {}
 
   checkTool(serverName: string, toolName: string): CheckResult {
     const specific = this.policy.servers?.[serverName];

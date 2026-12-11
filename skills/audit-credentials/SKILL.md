@@ -55,6 +55,7 @@ When the user asks to audit, validate, or check their credentials:
 ```
 
 Or with options:
+
 ```bash
 # Audit specific credentials only
 CREDENTIAL_NAMES="ANTHROPIC_API_KEY OPENAI_API_KEY" \
@@ -74,12 +75,15 @@ PROFILE_FILE=/path/to/profile.json audit.sh
 ## Checks Performed
 
 ### check-rotation.sh
+
 Verifies credentials are not older than the rotation policy in the profile.
 Checks the credential creation date in Keychain or pass metadata.
 Warns if > rotation_days, fails if > 2x rotation_days.
 
 ### check-history.sh
+
 Scans shell history files for credential name patterns:
+
 - `~/.zsh_history`
 - `~/.bash_history`
 - `~/.local/share/fish/fish_history`
@@ -88,13 +92,17 @@ Fails if any credential name appears in history with an `=` sign
 (suggesting the value may have been typed inline).
 
 ### check-permissions.sh
+
 Validates file permissions on sensitive files:
+
 - `~/.agents/*.json` must be 600
 - `~/.ssh/` must be 700
 - `~/.gnupg/` must be 700
 
 ### check-gitrepo.sh
+
 Scans the current git repository for hardcoded credential patterns:
+
 - Credential names from the profile appearing in source files
 - Common patterns: `API_KEY=`, `SECRET=`, `TOKEN=`
 - Checks `.env` files are in `.gitignore`
@@ -102,6 +110,7 @@ Scans the current git repository for hardcoded credential patterns:
 ## Fixing Common Failures
 
 **Rotation overdue:**
+
 ```bash
 # macOS Keychain — delete and re-add
 security delete-generic-password -s vakt -a MY_KEY
@@ -109,6 +118,7 @@ security add-generic-password -s vakt -a MY_KEY -w
 ```
 
 **Found in shell history:**
+
 ```bash
 # Clear history entry (zsh)
 fc -W  # write history to file
@@ -117,12 +127,14 @@ fc -W  # write history to file
 ```
 
 **Wrong file permissions:**
+
 ```bash
 chmod 600 ~/.agents/*.json
 chmod 700 ~/.ssh ~/.gnupg
 ```
 
 **Found in git repo:**
+
 ```bash
 # Remove from tracked files (keep local copy)
 git rm --cached .env

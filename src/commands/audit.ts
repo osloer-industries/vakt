@@ -3,11 +3,12 @@ import { join, basename } from "node:path";
 import type { Command } from "commander";
 import { AGENTS_DIR } from "../lib/config";
 import { AuditStore } from "../lib/audit";
-import { compressWithRtk } from "../lib/rtk";
+import { compressWithRtk, rtkLineDeduplication } from "../lib/rtk";
+import type { AuditExportCommandOptions, ToolCallRow } from "../lib/schemas";
 import { readSkillMeta, scanSkillHazards } from "../lib/skills";
 
 function parseDuration(s: string): number {
-  const m = /^(\d+)(h|d|w)$/.exec(s);
+  const m = /^(\d+)[hdw]$/.exec(s);
   if (!m) return 24 * 3_600_000;
   const n = Number(m[1]);
   const units: Record<string, number> = { h: 3_600_000, d: 86_400_000, w: 604_800_000 };
@@ -46,7 +47,8 @@ function printSkillRow(r: SkillRow): void {
   const toolsCol = ansi.dim(toolsStr).padEnd(COL.tools + 4);
   const scopedCol = (r.scoped ? ansi.green("✓") : ansi.yellow("⚠ no")).padEnd(COL.scoped + 9);
   const n        = r.hazards.length;
-  const hazCol   = n === 0 ? ansi.green("—") : ansi.red(`${n} finding${n > 1 ? "s" : ""}`);
+  const findingWord = n > 1 ? "findings" : "finding";
+  const hazCol = n === 0 ? ansi.green("—") : ansi.red(`${n} ${findingWord}`);
   console.log(`  ${nameCol} ${toolsCol} ${scopedCol} ${hazCol}`);
   for (const h of r.hazards) {
     console.log(`    ${ansi.dim(`${h.file}:${h.line}`)}  ${ansi.yellow(h.pattern)}`); // NOSONAR — intentional CLI output of local scan results
@@ -67,6 +69,22 @@ function printSkillsTable(rows: SkillRow[]): void {
   console.log();
   printSkillsSummary(rows.filter(r => !r.scoped).length, rows.filter(r => r.hazards.length > 0).length);
   console.log();
+}
+
+/** Build audit export stdout (JSON or RTK-compressed) for unit tests and the export subcommand. */
+export async function buildAuditExportOutput(
+  rows: readonly ToolCallRow[],
+  compressRtk: boolean,
+): Promise<string> {
+  const payload = JSON.stringify(rows, null, 2);
+  if (!compressRtk) {
+    return payload;
+  }
+  try {
+    return await compressWithRtk(payload);
+  } catch {
+    return rtkLineDeduplication(payload);
+  }
 }
 
 export function registerAudit(program: Command): void {
@@ -132,7 +150,7 @@ export function registerAudit(program: Command): void {
     .option("--since <iso-date>", "only events after this date")
     .option("--limit <n>", "max rows", "10000")
     .option("--compress-rtk", "compress JSON export with RTK when installed")
-    .action(async (opts: { since?: string; limit?: string; compressRtk?: boolean }) => {
+    .action(async (opts: AuditExportCommandOptions) => {
       const store = new AuditStore();
       store.init();
       const since = opts.since ? new Date(opts.since).getTime() : 0;
@@ -140,11 +158,6 @@ export function registerAudit(program: Command): void {
         ...(since > 0 ? { since } : {}),
         limit: Number(opts.limit),
       });
-      const payload = JSON.stringify(rows, null, 2);
-      if (opts.compressRtk) {
-        console.log(await compressWithRtk(payload));
-        return;
-      }
-      console.log(payload);
+      console.log(await buildAuditExportOutput(rows, opts.compressRtk === true));
     });
 }

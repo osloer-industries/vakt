@@ -1,10 +1,12 @@
 # vakt agent reference
 
-Detailed agent guidance moved out of [`AGENTS.md`](../../AGENTS.md) to satisfy the org AGENTS.md line budget. Keep this file updated when you change conventions, feature status, or CI notes.
+Detailed agent guidance moved out of [`AGENTS.md`](../../AGENTS.md) to satisfy the org AGENTS.md line budget. Keep this
+file updated when you change conventions, feature status, or CI notes.
 
 ## Language and toolchain
 
-**vakt is TypeScript compiled and run with Bun** (not Node as the application runtime). No shell scripts in `src/` except `src/vakt.sh` (CLI shim) and `src/lib/secrets.sh` (legacy bash backend).
+**vakt is TypeScript compiled and run with Bun** (not Node as the application runtime). No shell scripts in `src/`
+except `src/vakt.sh` (CLI shim) and `src/lib/secrets.sh` (legacy bash backend).
 
 - All source in `src/` is `.ts`
 - **Zod** parses all external JSON/TOML before use
@@ -12,17 +14,19 @@ Detailed agent guidance moved out of [`AGENTS.md`](../../AGENTS.md) to satisfy t
 - OpenTelemetry via `@opentelemetry/sdk-node` + `@opentelemetry/api`
 - `@e2b/code-interpreter` — cloud runtime
 
-| Tool | Purpose | Install |
-|------|---------|---------|
-| `bun` | Runtime, bundler, test runner | `curl -fsSL https://bun.sh/install \| bash` |
-| `bats` | End-to-end CLI tests | `brew install bats-core` |
+| Tool   | Purpose                       | Install                                          |
+| ------ | ----------------------------- | ------------------------------------------------ |
+| `bun`  | Runtime, bundler, test runner | `curl -fsSL https://bun.sh/install \| bash`      |
+| `bats` | End-to-end CLI tests          | `brew install bats-core`                         |
 
 ```bash
+bun run lint:sonarjs:install                          # once: SonarJS ESLint lane (TypeScript 6, ADR 0006)
 bun run dev                                           # run from source
 bun build src/index.ts --compile --outfile dist/vakt  # single binary
 bun test tests/unit/                                  # unit tests
 bats tests/e2e/                                       # e2e tests
 bun test tests/unit/ && bats tests/e2e/               # full suite
+bun run lint:md && bun run lint:md-links
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
 
@@ -52,7 +56,8 @@ PolicySchema        // ~/.agents/policy.json
 StdioServerSchema | HttpServerSchema → McpServerSchema
 ```
 
-**All external JSON/TOML:** `Schema.parse()` for system files; `Schema.safeParse()` + user-readable errors for user-owned config.
+**All external JSON/TOML:** `Schema.parse()` for system files; `Schema.safeParse()` + user-readable errors for
+user-owned config.
 
 ```typescript
 const cfg = AgentConfigSchema.parse(JSON.parse(readFileSync(path, "utf-8")));
@@ -68,7 +73,10 @@ if (!result.success) {
 ### TypeScript
 
 - `strict: true`, `noUncheckedIndexedAccess: true`, `exactOptionalPropertyTypes: true`
-- No type escape hatches: Oxlint + ESLint block `any`, `@ts-ignore` / `@ts-nocheck` / bare `@ts-expect-error`, non-null `!`, type assertions (`as` / angle brackets), and double casts (`as unknown as`)
+- No type escape hatches: Oxlint (type-aware) and the SonarJS lane block `any`, every `@ts-*` comment, non-null `!`,
+  definite assignment `x!:`, type assertions (`as` / angle brackets; not `as const` / `satisfies`), and double casts
+  (`as unknown as`) — production, tests, and tooling, with no file overrides. Fix recipes: see the table in
+  [`AGENTS.md` Non-negotiables](../../AGENTS.md#non-negotiables).
 - Allowed: `as const`, `satisfies`
 - No `any`; use `unknown` + Zod (or `isRecord` / small type guards at boundaries)
 - Named exports; no default exports except `src/index.ts`
@@ -79,7 +87,7 @@ if (!result.success) {
 ### Naming
 
 | Thing | Convention | Example |
-|-------|------------|---------|
+| ------- | ------------ | --------- |
 | Files | kebab-case | `add-server.ts` |
 | Functions / vars | camelCase | `resolveSecretRefs` |
 | Classes / types | PascalCase | `PolicyEngine` |
@@ -101,7 +109,8 @@ Register in `src/index.ts`. Use shared output helpers (`ok`, `warn`, `info`, `er
 
 ## Testing
 
-Every command needs **unit** (`bun test`) and **e2e** (`bats`) coverage: success, errors, edge cases, init → configure → run.
+Every command needs **unit** (`bun test`) and **e2e** (`bats`) coverage: success, errors, edge cases, init → configure →
+run.
 
 E2E setup must call `setup_test_env` first and `mock_secrets_backend` (`AGENTS_SECRETS_BACKEND=env`).
 
@@ -117,9 +126,10 @@ Update this table when adding or shipping commands.
 ### Implemented
 
 | Feature | Command | Key files |
-|---------|---------|-----------|
+| --------- | --------- | ----------- |
 | Initialization | `vakt init` | `commands/init.ts` |
 | Sync to providers | `vakt sync [--dry-run] [--mcp-only] [--skills-only]` | `commands/sync.ts`, `lib/resolver.ts` |
+| Instruction checks | `vakt doctor [project...] [--strict]` | `commands/doctor.ts` |
 | Add MCP server | `vakt add-server <name> <cmd> [args]` | `commands/add-server.ts`, `lib/registry.ts` |
 | Add skill | `vakt add-skill <path>` | `commands/add-skill.ts` |
 | Config | `vakt config [get\|set\|list]` | `commands/config.ts` |
@@ -128,7 +138,7 @@ Update this table when adding or shipping commands.
 | Import | `vakt import-from-everywhere` | `commands/import.ts` |
 | Upgrade | `vakt upgrade` | `commands/upgrade.ts` |
 | Registry search | `vakt search <query>` | `commands/search.ts`, `lib/registry.ts` |
-| Audit log | `vakt audit [show\|export]` | `commands/audit.ts`, `lib/audit.ts` |
+| Audit log | `vakt audit [show\|export\|skills]`; export supports `--compress-rtk` | `commands/audit.ts`, `lib/audit.ts`, `lib/rtk.ts` |
 | OTel | automatic | `lib/otel.ts` |
 | MCP proxy | `vakt proxy <name>` | `commands/proxy.ts`, `lib/policy.ts` |
 | Daemon | `vakt daemon [start\|stop\|status]` | `commands/daemon.ts`, `daemon/` |
@@ -146,7 +156,7 @@ Update this table when adding or shipping commands.
 ### TODO
 
 | Feature | Notes | Issue |
-|---------|-------|-------|
+| --------- | ------- | ------- |
 | `autoSync` in `sync.ts` | `config.remote?.autoSync` → pull before sync | #110 |
 | GitHub Pages | `docs/` site | #111 |
 | Category routing | Intent above rule router | #104 (depends #101) |
@@ -156,7 +166,7 @@ Update this table when adding or shipping commands.
 Resolved at sync via `resolveSecretRefs()` in `src/lib/secrets.ts`:
 
 | Reference | Backend |
-|-----------|---------|
+| ----------- | --------- |
 | `secret:KEY` | Local keychain / pass / env |
 | `secret:vault:path` | HashiCorp Vault CLI |
 | `secret:op:vault/item/field` | 1Password CLI |
@@ -164,16 +174,19 @@ Resolved at sync via `resolveSecretRefs()` in `src/lib/secrets.ts`:
 
 ## Path templating
 
-`expandPaths()` in `src/lib/config.ts` expands `{{paths.code}}`, `{{paths.documents}}`, `{{paths.vault}}` in `mcp-config.json`.
+`expandPaths()` in `src/lib/config.ts` expands `{{paths.code}}`, `{{paths.documents}}`, `{{paths.vault}}` in
+`mcp-config.json`.
 
 ## Sync process
 
 1. `loadAgentConfig()` → `loadMcpConfig()` → `loadProviders()`
 2. Per enabled provider: `resolveAll()` (secrets + paths)
 3. `formatForProvider()` → `writeJsonConfig()` or `toToml()`
-4. `syncInstructionsToProviders()` — sync `AGENTS.md` to provider instruction paths (not `CLAUDE.md` / `GEMINI.md`)
-5. `syncSkills()` — symlink skills into provider dirs
+4. `syncSkills()` — symlink skills only where `providers.json` marks `skills.method: "symlink"` (Claude Code bridge)
+5. Policy → Claude `settings.json` hooks (`UserPromptSubmit`) and permissions when `policy.tools` is set
 6. Claude (`syncMethod: "cli"`): `claude mcp remove` + `claude mcp add`
+
+AGENTS.md / project instructions are **not** synced — use `vakt doctor` for Claude suppressor warnings.
 
 ## Adding a command
 
@@ -195,20 +208,22 @@ Resolved at sync via `resolveSecretRefs()` in `src/lib/secrets.ts`:
 
 ## Release
 
-`semantic-release` on merge to `main` (`feat:` minor, `fix:` patch, chore/docs/refactor no bump). Binary: `bun build src/index.ts --compile --outfile dist/vakt`.
+`semantic-release` on merge to `main` (`feat:` minor, `fix:` patch, chore/docs/refactor no bump). Binary: `bun build
+src/index.ts --compile --outfile dist/vakt`.
 
 ## CI (repo-specific)
 
 Org-wide rules live in the **Agent workflow** block in `AGENTS.md`. Workflows under `.github/workflows/`:
 
 | Workflow | Role |
-|----------|------|
+| ---------- | ------ |
 | `ci.yml` | Org reusables + Bun quality jobs + docker/cross-platform e2e + `sonar-analyze` / zero-issues |
 | `dependency-review.yml` | Org reusable |
 | `pr-title.yml` | Semantic PR titles |
 | `release.yml` | semantic-release + Homebrew formula |
 
-Pin `osloer-industries/.github` reusables by full SHA with `# v0.x.y`. Dependabot groups `osloer-reusables`. No local actionlint/zizmor/CodeQL init forks.
+Pin `osloer-industries/.github` reusables by full SHA with `# v0.x.y`. Dependabot groups `osloer-reusables`. No local
+actionlint/zizmor/CodeQL init forks.
 
 ## SonarCloud
 

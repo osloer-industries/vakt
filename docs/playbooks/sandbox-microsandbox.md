@@ -5,11 +5,12 @@ status: planned (#62)
 
 # Sandbox Playbook — microsandbox
 
-microsandbox is a lightweight self-hosted sandbox using libkrun microVMs. It starts faster than full VMs (~100 ms), has no cloud dependency, and is the recommended option for air-gapped or on-premises deployments.
+microsandbox is a lightweight self-hosted sandbox using libkrun microVMs. It starts faster than full VMs (~100 ms), has
+no cloud dependency, and is the recommended option for air-gapped or on-premises deployments.
 
 ## Architecture
 
-```
+```text
 vakt agent start --provider microsandbox --repo <path>
          │
          ▼
@@ -25,7 +26,7 @@ libkrun microVM (kernel + minimal rootfs)
 ## Prerequisites
 
 | Requirement | Platform | Notes |
-|-------------|----------|-------|
+| ------------- | ---------- | ------- |
 | microsandbox daemon | Linux, macOS (via Rosetta) | See install below |
 | `msb` CLI | same | Installed with the daemon |
 | Linux kernel ≥ 5.4 | Linux only | For KVM acceleration |

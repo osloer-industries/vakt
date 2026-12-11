@@ -64,7 +64,7 @@ bats tests/e2e/init.bats -f "init creates ~/.agents/ directory"
 
 ## Test Structure
 
-```
+```text
 tests/
 ├── test_helper.bash      # Shared test utilities and assertions
 ├── generate_provider_tests.py  # Auto-generates e2e/generated/ from providers.json
@@ -94,7 +94,8 @@ Provider tests in `e2e/generated/` are auto-generated from `src/providers.json`.
 python3 tests/generate_provider_tests.py
 ```
 
-This ensures 100% provider coverage with no manual maintenance. Adding a provider to `providers.json` automatically produces a full test suite for it.
+This ensures 100% provider coverage with no manual maintenance. Adding a provider to `providers.json` automatically
+produces a full test suite for it.
 
 ## Test Isolation
 
@@ -233,7 +234,7 @@ Current test coverage by command:
 | list       | 14    | ✅ Complete |
 | sync       | 14    | ✅ Complete |
 
-**Subtotal (hand-written): 87 tests**
+### Subtotal (hand-written): 87 tests
 
 Provider sync coverage (auto-generated from `src/providers.json`):
 
@@ -246,9 +247,9 @@ Provider sync coverage (auto-generated from `src/providers.json`):
 | cursor    | 9     | `generated/sync-cursor.bats`    |
 | windsurf  | 9     | `generated/sync-windsurf.bats`  |
 
-**Subtotal (generated): 54 tests**
+### Subtotal (generated): 54 tests
 
-**Total: 141 tests**
+### Total: 141 tests
 
 ## Contributing
 

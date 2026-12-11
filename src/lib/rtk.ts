@@ -1,23 +1,31 @@
-export interface RtkWrapOptions {
-  command: string;
-  args?: string[];
-  cwd?: string;
-  env?: Record<string, string>;
-  timeoutMs?: number;
-}
+import type {
+  RtkRunProcessOptions,
+  RtkRunProcessResult,
+  RtkWrapOptions,
+  RtkWrapResult,
+} from "./schemas";
+import { resolveCommandOnPath } from "./safe-exec";
 
-export interface RtkWrapResult {
-  stdout: string;
-  stderr: string;
-  exitCode: number;
-  tokenSavings?: number;
+function spawnArgv(argv: string[]): string[] {
+  const [cmd, ...rest] = argv;
+  if (cmd === undefined) {
+    throw new Error("empty argv");
+  }
+  if (cmd.includes("/") || cmd.includes("\\")) {
+    return argv;
+  }
+  const resolved = resolveCommandOnPath(cmd);
+  if (!resolved) {
+    throw new Error(`Executable not found in PATH: ${cmd}`);
+  }
+  return [resolved, ...rest];
 }
 
 async function runProcess(
   argv: string[],
-  opts: { cwd?: string; env?: Record<string, string>; timeoutMs?: number; stdin?: string },
-): Promise<{ stdout: string; stderr: string; exitCode: number }> {
-  const proc = Bun.spawn(argv, {
+  opts: RtkRunProcessOptions,
+): Promise<RtkRunProcessResult> {
+  const proc = Bun.spawn(spawnArgv(argv), {
     ...(opts.cwd === undefined ? {} : { cwd: opts.cwd }),
     ...(opts.env === undefined ? {} : { env: { ...process.env, ...opts.env } }),
     ...(opts.stdin === undefined ? {} : { stdin: new Blob([opts.stdin]) }),
@@ -40,12 +48,11 @@ async function runProcess(
 
 /** Check if RTK is installed and available in PATH. */
 export async function isRtkAvailable(): Promise<boolean> {
-  try {
-    const { exitCode } = await runProcess(["rtk", "--version"], { timeoutMs: 5_000 });
-    return exitCode === 0;
-  } catch {
+  if (!resolveCommandOnPath("rtk")) {
     return false;
   }
+  const { exitCode } = await runProcess(["rtk", "--version"], { timeoutMs: 5_000 });
+  return exitCode === 0;
 }
 
 /** Wrap a command with RTK for token compression (`rtk wrap -- <cmd> ...`). */
@@ -77,24 +84,8 @@ function parseTokenSavings(stderr: string): number | undefined {
   return Number.parseInt(digits, 10);
 }
 
-/** Compress text via RTK or a basic deduplication fallback. */
-export async function compressWithRtk(text: string): Promise<string> {
-  if (!(await isRtkAvailable())) {
-    return basicDeduplication(text);
-  }
-
-  try {
-    const { exitCode, stdout } = await runProcess(["rtk", "compress"], {
-      stdin: text,
-      timeoutMs: 30_000,
-    });
-    return exitCode === 0 ? stdout : basicDeduplication(text);
-  } catch {
-    return basicDeduplication(text);
-  }
-}
-
-function basicDeduplication(text: string): string {
+/** Line deduplication when RTK is unavailable or compression fails. */
+export function rtkLineDeduplication(text: string): string {
   const lines = text.split("\n");
   const result: string[] = [];
   let currentLine = "";
@@ -118,4 +109,17 @@ function basicDeduplication(text: string): string {
   }
 
   return result.join("\n");
+}
+
+/** Compress text via RTK when installed; otherwise deduplicate lines. Non-zero RTK exit uses deduplication. */
+export async function compressWithRtk(text: string): Promise<string> {
+  if (!(await isRtkAvailable())) {
+    return rtkLineDeduplication(text);
+  }
+
+  const { exitCode, stdout } = await runProcess(["rtk", "compress"], {
+    stdin: text,
+    timeoutMs: 30_000,
+  });
+  return exitCode === 0 ? stdout : rtkLineDeduplication(text);
 }

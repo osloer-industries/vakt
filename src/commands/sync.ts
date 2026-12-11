@@ -10,6 +10,7 @@ import { promptBoolean } from "../lib/prompt";
 import { loadPolicy } from "../lib/policy";
 import { makePermissionsAdapter } from "../lib/permissions";
 import { syncPolicyHooks } from "../lib/policy-hooks";
+import { resolveCommandOnPath } from "../lib/safe-exec";
 import { AuditStore } from "../lib/audit";
 import {
   resolveAll,
@@ -21,12 +22,13 @@ import {
   type ResolvedServer,
   type ResolvedConfig,
 } from "../lib/resolver";
-import { ensureProviderAgentsMd } from "../lib/instructions";
 import { fetchRemotePolicy, fetchRemoteMcpConfig, mergeRemoteMcp } from "../lib/remote";
-import type { AgentConfig } from "../lib/schemas";
-import type { Provider, McpConfig } from "../lib/schemas";
-import { HookProviderIdSchema } from "../lib/schemas";
-import type { Policy } from "../lib/schemas";
+import {
+  type AgentConfig,
+  type McpConfig,
+  type Policy,
+  type Provider,
+} from "../lib/schemas";
 import {
   currentPlatformKey,
   isRecord,
@@ -81,18 +83,8 @@ const warn = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
 const info = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
 const err = (s: string) => console.log(`  ${red("✗")}  ${s}`);
 
-function resolveCmd(cmd: string): string | null {
-  // Use absolute paths for system lookup tools to avoid PATH-based resolution
-  const lookup = process.platform === "win32"
-    ? "C:\\Windows\\System32\\where.exe"
-    : "/usr/bin/which";
-  const result = spawnSync(lookup, [cmd], { encoding: "utf-8" }); // NOSONAR — uses absolute path for lookup command
-  if (result.status !== 0) return null;
-  return result.stdout.trim().split("\n")[0]?.trim() ?? null;
-}
-
 function isInstalled(cmd: string): boolean {
-  return resolveCmd(cmd) !== null;
+  return resolveCommandOnPath(cmd) !== null;
 }
 
 function syncSingleServer(
@@ -125,7 +117,7 @@ function syncViaCliProvider(
   dryRun: boolean,
 ): void {
   if (dryRun) { info(`[dry-run] Would run claude mcp add/remove`); return; }
-  const claudeBin = resolveCmd("claude");
+  const claudeBin = resolveCommandOnPath("claude");
   if (!claudeBin) { warn("claude not found, skipping CLI sync"); return; }
 
   let existing: string[] = [];
@@ -278,10 +270,9 @@ function syncProviderPermissions(
 
 function syncProviderHooks(provider: Provider, policy: Policy | null, dryRun: boolean): void {
   if (!isInstalled(provider.detectCommand)) return;
-  
-  const hookProvider = HookProviderIdSchema.safeParse(provider.id);
-  if (!hookProvider.success) return;
-  const result = syncPolicyHooks(hookProvider.data, policy, dryRun);
+  if (!provider.policyHooks) return;
+
+  const result = syncPolicyHooks(provider, policy, dryRun);
   
   if (result.action === "skipped") return;
   
@@ -303,62 +294,21 @@ function syncProviderHooks(provider: Provider, policy: Policy | null, dryRun: bo
 function syncPermissions(providers: Provider[], policy: Policy | null, dryRun: boolean): void {
   const allow = policy?.tools?.allow ?? [];
   const deny  = policy?.tools?.deny  ?? [];
-  if (allow.length + deny.length === 0) return;
+  const hasToolPolicy = allow.length + deny.length > 0;
+  const touchesPolicy = providers.some(
+    (p) => p.policyHooks !== undefined || (hasToolPolicy && p.permissionsPath !== undefined),
+  );
+  if (!touchesPolicy && !hasToolPolicy) return;
 
-  console.log(`\n${bold("── Permissions ─────────────────────────────────────────────")}`);
+  console.log(`\n${bold("── Policy → providers ──────────────────────────────────────")}`);
   for (const provider of providers) {
+    if (!provider.policyHooks && !(hasToolPolicy && provider.permissionsPath)) continue;
+
     console.log(`\n  ${bold(provider.displayName)}`);
-    syncProviderPermissions(provider, allow, deny, dryRun);
+    if (hasToolPolicy) {
+      syncProviderPermissions(provider, allow, deny, dryRun);
+    }
     syncProviderHooks(provider, policy, dryRun);
-  }
-}
-
-function syncInstructionsToProviders(
-  providers: Provider[],
-  agentsDir: string,
-  dryRun: boolean,
-): void {
-  const source = join(agentsDir, "AGENTS.md");
-  if (!existsSync(source)) {
-    info("No ~/.agents/AGENTS.md — skipping AGENTS.md instruction sync");
-    return;
-  }
-
-  console.log(`\n${bold("── AGENTS.md ───────────────────────────────────────────────")}`);
-
-  for (const provider of providers) {
-    if (!provider.instructions || !isInstalled(provider.detectCommand)) continue;
-
-    const platformPath = platformStringPath(provider.instructions.path, currentPlatformKey());
-    const target = expandHome(platformPath);
-    if (!target) continue;
-
-    console.log(`\n  ${bold(provider.displayName)}  ${dim(`(${target})`)}`);
-
-    if (dryRun) {
-      info(`[dry-run] Would ${provider.instructions.method} ${source} → ${target}`);
-      continue;
-    }
-
-    try {
-      const action = ensureProviderAgentsMd(source, target, provider.instructions.method, dryRun);
-      switch (action) {
-        case "linked":
-          ok(`linked AGENTS.md`);
-          break;
-        case "refreshed":
-          ok(`refreshed AGENTS.md link`);
-          break;
-        case "skipped":
-          info("unchanged");
-          break;
-        case "blocked":
-          warn(`skipped (existing file — move content to ${source} and remove ${target} to symlink)`);
-          break;
-      }
-    } catch (e) {
-      err(`failed: ${e instanceof Error ? e.message : String(e)}`);
-    }
   }
 }
 
@@ -381,7 +331,8 @@ function syncSkillsToProviders(
     const skillsTarget = expandHome(platformSkillsPath);
 
     if (!skillsTarget) continue;
-    console.log(`\n  ${bold(provider.displayName)}  ${dim(`(${skillsTarget})`)}`);
+    const skillsTargetHint = dim(`(${skillsTarget})`);
+    console.log(`\n  ${bold(provider.displayName)}  ${skillsTargetHint}`);
     const { linked, skipped, errors } = syncSkills(skillsSource, skillsTarget, dryRun, globalOnly);
     for (const s of linked) ok(`linked skill: ${s}`);
     for (const s of skipped) info(`skipped (exists): ${s}`);
@@ -647,10 +598,6 @@ async function runSyncCommand(syncOpts: SyncOpts): Promise<void> {
     const configToSync = syncOpts.all ? mcpConfig : filterGlobal(mcpConfig);
     const { resolved, allMissing } = await resolveAll(configToSync, userConfig.paths);
     await syncMcpServers(enabledProviders, resolved, allMissing, syncOpts.withProxy, syncOpts.dryRun);
-  }
-
-  if (!syncOpts.mcpOnly) {
-    syncInstructionsToProviders(enabledProviders, agentsDir, syncOpts.dryRun);
   }
 
   syncPermissions(enabledProviders, policy, syncOpts.dryRun);
