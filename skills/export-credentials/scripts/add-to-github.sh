@@ -12,7 +12,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=_credential-common.sh
+# shellcheck source=skills/export-credentials/scripts/_credential-common.sh
 source "$SCRIPT_DIR/_credential-common.sh"
 
 REPO="${1:-}"
@@ -63,10 +63,7 @@ for cred_name in $CREDENTIALS; do
     continue
   fi
 
-  if ! credential_read_value "$cred_name"; then
-    exit 1
-  fi
-  cred_value="$CRED_READ_VALUE"
+  cred_value=$(credential_read_value "$cred_name") || exit 1
 
   if [[ -z "$cred_value" ]]; then
     echo "✗ Failed to read $cred_name from $STORE" >&2

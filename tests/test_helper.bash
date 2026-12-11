@@ -181,8 +181,7 @@ push_skill_upstream_change() {
 
 skip_unless_kata_runtime_class() {
   skip_if_missing kubectl
-  run kubectl get runtimeclass kata-qemu 2>/dev/null
-  if [[ "$status" -ne 0 ]]; then
+  if ! kubectl get runtimeclass kata-qemu >/dev/null 2>&1; then
     skip "kata-qemu RuntimeClass not found"
   fi
 }

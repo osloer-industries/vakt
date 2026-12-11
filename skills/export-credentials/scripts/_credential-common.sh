@@ -13,7 +13,7 @@ credential_parse_tail_options() {
         shift 2
         ;;
       --creds-json)
-        CREDENTIALS_JSON="$2"
+        export CREDENTIALS_JSON="$2"
         shift 2
         ;;
       *)
@@ -46,24 +46,26 @@ credential_load_audit_failed() {
   fi
 }
 
+# Prints credential value to stdout; exit status 1 when the store lookup fails.
 credential_read_value() {
   local cred_name="$1"
-  CRED_READ_VALUE=""
+  local value=""
   case "$STORE" in
     keychain)
-      CRED_READ_VALUE=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
+      value=$(security find-generic-password -s "$SERVICE_NAME" -a "$cred_name" -w 2>/dev/null || echo "")
       ;;
     pass)
       if [[ -f "$HOME/.password-store/$cred_name.gpg" ]]; then
-        CRED_READ_VALUE=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
+        value=$(pass show "$cred_name" 2>/dev/null | head -1 || echo "")
       fi
       ;;
     env)
-      CRED_READ_VALUE="${!cred_name:-}"
+      value="${!cred_name:-}"
       ;;
     *)
       echo "ERROR: Unknown credential store: $STORE" >&2
       return 1
       ;;
   esac
+  printf '%s' "$value"
 }
