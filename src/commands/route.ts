@@ -4,6 +4,7 @@ import type { ModelRouter } from "../lib/schemas";
 import { buildSignals, selectBackend } from "../lib/router";
 import { AuditStore } from "../lib/audit";
 import { resolveSecretRefs } from "../lib/secrets";
+import { postHttpsJson } from "../lib/remote";
 
 const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
 const green = (s: string) => `\x1b[32m${s}\x1b[0m`;
@@ -120,19 +121,8 @@ export function registerRoute(program: Command): void {
             apiKey = resolved;
           }
           
-          const headers: Record<string, string> = {
-            "Content-Type": "application/json",
-          };
-          if (apiKey) {
-            headers["Authorization"] = `Bearer ${apiKey}`;
-          }
-          
           try {
-            const response = await fetch(backend.url + "/chat/completions", {
-              method: "POST",
-              headers,
-              body: JSON.stringify(body),
-            });
+            const response = await postHttpsJson(backend.url, JSON.stringify(body), apiKey);
             
             return new Response(response.body, {
               status: response.status,

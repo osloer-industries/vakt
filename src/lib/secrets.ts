@@ -238,7 +238,7 @@ export async function resolveSecretRefs(
     if (val === null) {
       missing.push(ref);
     } else {
-      resolved = resolved.replace(`secret:${ref}`, val);
+      resolved = resolved.replaceAll(`secret:${ref}`, val);
     }
   }
   return { resolved, missing };

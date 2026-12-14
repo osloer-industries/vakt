@@ -1,9 +1,9 @@
 // src/commands/import.ts
 import { join } from "node:path";
-import { existsSync, mkdirSync, readdirSync, lstatSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, readdirSync, lstatSync, readFileSync, symlinkSync } from "node:fs";
 import type { Command } from "commander";
 import { AGENTS_DIR, loadMcpConfig, loadProviders, resolveProviderConfigPath, expandHome } from "../lib/config";
-import { assertSafeSkillName, resolveLocalDirectory, userPathRoots } from "../lib/safe-input";
+import { assertSafeSkillName, ensureDirectory, resolveLocalDirectory, userPathRoots } from "../lib/safe-input";
 import { RawProviderServerSchema, type McpServer } from "../lib/schemas";
 import { parse as parseToml } from "smol-toml";
 import {
@@ -109,7 +109,7 @@ function linkSkillEntry(entry: string, skillsSource: string, skillsTarget: strin
   const dest = join(skillsTarget, safeEntry);
   if (!lstatSync(src).isDirectory()) return;
   if (existsSync(dest)) return;
-  mkdirSync(skillsTarget, { recursive: true });
+  ensureDirectory(skillsTarget);
   symlinkSync(src, dest);
   console.log(`  ✓  linked skill: ${entry}`);
 }
@@ -126,9 +126,7 @@ function importSkillsFromProvider(
   if (!existsSync(skillsSource) || skillsSource === skillsTarget) return;
   const roots = userPathRoots(AGENTS_DIR);
   try {
-    if (!existsSync(skillsTarget)) {
-      mkdirSync(skillsTarget, { recursive: true });
-    }
+    ensureDirectory(skillsTarget);
     const boundedSource = resolveLocalDirectory(skillsSource, roots);
     const boundedTarget = resolveLocalDirectory(skillsTarget, roots);
     const entries = readdirSync(boundedSource);
@@ -178,7 +176,7 @@ export function registerImport(program: Command): void {
           ?? provider.additionalImportPaths?.["linux"]
           ?? [];
         for (const rawPath of extraPaths) {
-          const extra = expandHome(rawPath.replace("$HOME", process.env["HOME"] ?? "~"));
+          const extra = expandHome(rawPath);
           const extraServers = extractServersFromFile(
             extra,
             provider.configStructure.serversPropertyName,

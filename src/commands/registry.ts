@@ -1,14 +1,17 @@
 import type { Command } from "commander";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadAgentConfig } from "../lib/config";
 import { SkillsIndexSchema, type SkillsIndexEntry } from "../lib/schemas";
 import { verifyPackage } from "../lib/verify";
 import {
   assertSafeSkillName,
+  ensureDirectory,
   resolveWritableFileUnderRoots,
   userPathRoots,
 } from "../lib/safe-input";
+import { fetchHttpsResource } from "../lib/remote";
+import { rebuildHttpsUrl } from "../lib/safe-url";
 import { cloneRegistrySkill } from "../lib/git-clone";
 
 const bold   = (s: string) => `\x1b[1m${s}\x1b[0m`;
@@ -20,17 +23,22 @@ const ok     = (s: string) => console.log(`  ${green("✓")}  ${s}`);
 const warn   = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
 const info   = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
 
-async function fetchIndex(indexUrl: string, token?: string): Promise<SkillsIndexEntry[] | null> {
-  const headers: Record<string, string> = { "User-Agent": "vakt-skills/1.0.0" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+async function fetchIndex(configuredUrl: string, token?: string): Promise<SkillsIndexEntry[] | null> {
+  let indexUrl: string;
+  try {
+    indexUrl = rebuildHttpsUrl(configuredUrl);
+  } catch {
+    console.error("skills.registry.url must be a valid https:// URL");
+    return null;
+  }
 
   try {
-    const resp = await fetch(indexUrl, { headers, signal: AbortSignal.timeout(15000) });
-    if (!resp.ok) {
-      console.error(`Error fetching skills index: HTTP ${resp.status}`);
+    const body = await fetchHttpsResource(indexUrl, token);
+    if (body === null) {
+      console.error("Error fetching skills index: request failed");
       return null;
     }
-    const raw: unknown = await resp.json();
+    const raw: unknown = JSON.parse(body);
     const parsed = SkillsIndexSchema.safeParse(raw);
     if (!parsed.success) {
       console.error(`Invalid skills index format: ${parsed.error.issues[0]?.message}`);
@@ -65,7 +73,7 @@ function installSkill(entry: SkillsIndexEntry, agentsDir: string): boolean {
     info(`To update: rm -rf ${dest} && vakt registry skills install ${entry.name}`);
     return false;
   }
-  mkdirSync(boundedTarget, { recursive: true });
+  ensureDirectory(boundedTarget);
 
   if (entry.type === "git") {
     if (!entry.url.startsWith("https://")) {

@@ -2,44 +2,44 @@ import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { type RemoteConfig } from "./schemas";
 import { isRecord, parseJsonUnknown } from "./type-guards";
+import { assertSafePath } from "./safe-input";
+import {
+  authorizationHeaderFromTokenSpec,
+  bearerAuthorizationHeader,
+  rebuildHttpsUrl,
+  resolveRemoteResourceTarget,
+} from "./safe-url";
 
-// URL resolution: GitHub, GitLab, local path, plain HTTPS
-export function resolveRemoteUrl(base: string, filename: string): string {
-  base = base.replace(/\/$/, "");
-
-  // GitHub repo URL → raw.githubusercontent.com
-  const ghMatch = /^https?:\/\/github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(base);
-  if (ghMatch) return `https://raw.githubusercontent.com/${ghMatch[1]}/main/${filename}`;
-
-  // GitLab repo URL
-  const glMatch = /^https?:\/\/gitlab\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(base);
-  if (glMatch) return `https://gitlab.com/${glMatch[1]}/-/raw/main/${filename}`;
-
-  // Local filesystem path
-  if (base.startsWith("/") || base.startsWith("file://")) {
-    const local = base.replace("file://", "");
-    return `file://${local}/${filename}`;
+async function readLocalRemoteFile(path: string): Promise<string | null> {
+  assertSafePath(path);
+  try {
+    return await Bun.file(path).text();
+  } catch {
+    return null;
   }
-
-  return `${base}/${filename}`;
 }
 
-// Fetch a URL, returns body string or null on error.
-// Only https:// and file:// are permitted — rejects all other schemes.
-export async function fetchUrl(url: string, token?: string): Promise<string | null> {
-  if (url.startsWith("file://")) {
-    const localPath = url.slice("file://".length);
-    if (!existsSync(localPath)) return null;
-    return await Bun.file(localPath).text();
+/** Fetch bytes over HTTPS using a rebuilt canonical URL (not raw config strings). */
+export async function fetchHttpsResource(configuredUrl: string, tokenSpec?: string): Promise<string | null> {
+  let endpoint: string;
+  try {
+    endpoint = rebuildHttpsUrl(configuredUrl);
+  } catch {
+    return null;
   }
 
-  if (!url.startsWith("https://")) return null; // Reject http:// and all other schemes
-
   const headers: Record<string, string> = { "User-Agent": "vakt/1.0.0" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  try {
+    const authorization = authorizationHeaderFromTokenSpec(tokenSpec);
+    if (authorization !== undefined) {
+      headers["Authorization"] = authorization;
+    }
+  } catch {
+    return null;
+  }
 
   try {
-    const resp = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+    const resp = await fetch(endpoint, { headers, signal: AbortSignal.timeout(15000) });
     if (!resp.ok) return null;
     return await resp.text();
   } catch {
@@ -47,31 +47,62 @@ export async function fetchUrl(url: string, token?: string): Promise<string | nu
   }
 }
 
-async function fetchAndWrite(url: string, token: string | undefined, outPath: string): Promise<boolean> {
-  const body = await fetchUrl(url, token);
+/** POST JSON to a validated https endpoint (model-router proxy). */
+export async function postHttpsJson(
+  configuredBaseUrl: string,
+  jsonBody: string,
+  bearerSecret?: string,
+): Promise<Response> {
+  let endpoint: string;
+  try {
+    endpoint = new URL("chat/completions", rebuildHttpsUrl(configuredBaseUrl)).href;
+  } catch {
+    throw new Error("Invalid backend URL");
+  }
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (bearerSecret !== undefined) {
+    headers["Authorization"] = bearerAuthorizationHeader(bearerSecret);
+  }
+
+  return fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: jsonBody,
+    signal: AbortSignal.timeout(60_000),
+  });
+}
+
+async function fetchRemoteBody(base: string, filename: string, token?: string): Promise<string | null> {
+  const target = resolveRemoteResourceTarget(base, filename);
+  if (target.kind === "file") {
+    return readLocalRemoteFile(target.path);
+  }
+  return fetchHttpsResource(target.url, token);
+}
+
+async function fetchAndWrite(base: string, filename: string, token: string | undefined, outPath: string): Promise<boolean> {
+  const body = await fetchRemoteBody(base, filename, token);
   if (body === null) return false;
   await Bun.write(outPath, body);
   return true;
 }
 
 export async function fetchRemotePolicy(remoteCfg: RemoteConfig, agentsDir: string, token?: string): Promise<string | null> {
-  const url = resolveRemoteUrl(remoteCfg.url, "policy.json");
   const out = join(agentsDir, "policy.remote.json");
-  const ok = await fetchAndWrite(url, token, out);
+  const ok = await fetchAndWrite(remoteCfg.url, "policy.json", token, out);
   return ok ? out : null;
 }
 
 export async function fetchRemoteMcpConfig(remoteCfg: RemoteConfig, agentsDir: string, token?: string): Promise<string | null> {
-  const url = resolveRemoteUrl(remoteCfg.url, "mcp-config.json");
   const out = join(agentsDir, "mcp-config.remote.json");
-  const ok = await fetchAndWrite(url, token, out);
+  const ok = await fetchAndWrite(remoteCfg.url, "mcp-config.json", token, out);
   return ok ? out : null;
 }
 
 export async function fetchRemoteSkillsManifest(remoteCfg: RemoteConfig, agentsDir: string, token?: string): Promise<string | null> {
-  const url = resolveRemoteUrl(remoteCfg.url, "skills/index.json");
   const out = join(agentsDir, "skills", "remote-index.json");
-  const ok = await fetchAndWrite(url, token, out);
+  const ok = await fetchAndWrite(remoteCfg.url, "skills/index.json", token, out);
   return ok ? out : null;
 }
 

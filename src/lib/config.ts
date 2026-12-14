@@ -39,13 +39,14 @@ export function expandPaths(value: string, paths: Record<string, string>): strin
 /** Expand ~ to $HOME in a path string */
 export function expandHome(value: string): string {
   const home = process.env["HOME"] ?? process.env["USERPROFILE"] ?? "~";
-  return value.startsWith("~")
-    ? join(home, value.slice(1))
-    : value.replace(/^\$HOME/, home).replace(/^%USERPROFILE%/, home);
+  if (value.startsWith("~")) {
+    return join(home, value.slice(1));
+  }
+  return value.replaceAll("$HOME", home).replaceAll("%USERPROFILE%", home);
 }
 
 /** Resolve provider config path for current platform */
 export function resolveProviderConfigPath(provider: Provider): string {
   const raw = platformStringPath(provider.configPath, currentPlatformKey());
-  return expandHome(raw.replace("$HOME", process.env["HOME"] ?? "~"));
+  return expandHome(raw);
 }
