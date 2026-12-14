@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { homedir } from "node:os";
-import { isErrnoException } from "./type-guards";
 
 /** Strip control characters for safe terminal/log output (log injection). */
 export function sanitizeForLog(value: string): string {
@@ -127,16 +126,9 @@ function assertSafePathSegment(segment: string): void {
 /** Create a directory tree without a check-then-use race (CWE-367). */
 export function ensureDirectory(dir: string, mode = 0o700): void {
   assertSafePath(dir);
-  try {
-    mkdirSync(dir, { recursive: true, mode });
-  } catch (err) {
-    if (isErrnoException(err) && err.code === "EEXIST") {
-      if (!statSync(dir).isDirectory()) {
-        throw new Error(`Not a directory: ${dir}`, { cause: err });
-      }
-      return;
-    }
-    throw err;
+  mkdirSync(dir, { recursive: true, mode });
+  if (!statSync(dir).isDirectory()) {
+    throw new Error(`Not a directory: ${dir}`);
   }
 }
 

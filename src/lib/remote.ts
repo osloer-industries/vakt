@@ -6,36 +6,45 @@ import { assertSafePath } from "./safe-input";
 import {
   authorizationHeaderFromTokenSpec,
   bearerAuthorizationHeader,
-  rebuildHttpsUrl,
+  buildModelRouterChatCompletionsUrl,
+  parseHttpsOutboundUrl,
+  parseModelRouterBaseUrl,
   resolveRemoteResourceTarget,
 } from "./safe-url";
 
 async function readLocalRemoteFile(path: string): Promise<string | null> {
   assertSafePath(path);
+  const file = Bun.file(path);
+  if (!(await file.exists())) {
+    return null;
+  }
+  return file.text();
+}
+
+function outboundAuthHeader(tokenSpec: string | undefined): string | undefined | null {
+  if (tokenSpec === undefined || tokenSpec.length === 0) {
+    return undefined;
+  }
   try {
-    return await Bun.file(path).text();
+    return authorizationHeaderFromTokenSpec(tokenSpec);
   } catch {
     return null;
   }
 }
 
-/** Fetch bytes over HTTPS using a rebuilt canonical URL (not raw config strings). */
-export async function fetchHttpsResource(configuredUrl: string, tokenSpec?: string): Promise<string | null> {
-  let endpoint: string;
-  try {
-    endpoint = rebuildHttpsUrl(configuredUrl);
-  } catch {
+/** Fetch bytes over HTTPS using a sanitized URL object (not raw config strings). */
+export async function fetchHttpsResource(endpoint: URL, tokenSpec?: string): Promise<string | null> {
+  if (endpoint.protocol !== "https:") {
     return null;
   }
 
   const headers: Record<string, string> = { "User-Agent": "vakt/1.0.0" };
-  try {
-    const authorization = authorizationHeaderFromTokenSpec(tokenSpec);
-    if (authorization !== undefined) {
-      headers["Authorization"] = authorization;
-    }
-  } catch {
+  const authorization = outboundAuthHeader(tokenSpec);
+  if (authorization === null) {
     return null;
+  }
+  if (authorization !== undefined) {
+    headers["Authorization"] = authorization;
   }
 
   try {
@@ -47,18 +56,14 @@ export async function fetchHttpsResource(configuredUrl: string, tokenSpec?: stri
   }
 }
 
-/** POST JSON to a validated https endpoint (model-router proxy). */
+/** POST JSON to a validated model-router upstream (https or loopback http). */
 export async function postHttpsJson(
   configuredBaseUrl: string,
   jsonBody: string,
   bearerSecret?: string,
 ): Promise<Response> {
-  let endpoint: string;
-  try {
-    endpoint = new URL("chat/completions", rebuildHttpsUrl(configuredBaseUrl)).href;
-  } catch {
-    throw new Error("Invalid backend URL");
-  }
+  const base = parseModelRouterBaseUrl(configuredBaseUrl);
+  const endpoint = buildModelRouterChatCompletionsUrl(base);
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (bearerSecret !== undefined) {
@@ -137,4 +142,9 @@ export async function mergeRemoteMcp(
     await Bun.write(localPath, JSON.stringify(localRaw, null, 2) + "\n");
   }
   return changes;
+}
+
+/** Parse a configured registry HTTPS URL at a command boundary. */
+export function parseRegistryHttpsUrl(configuredUrl: string): URL {
+  return parseHttpsOutboundUrl(configuredUrl);
 }

@@ -89,6 +89,11 @@ export const RemoteConfigSchema = z.object({
 
 export type RemoteConfig = z.infer<typeof RemoteConfigSchema>;
 
+/** Resolved remote policy artifact location (https fetch or local file). */
+export type RemoteResourceTarget =
+  | { kind: "https"; url: URL }
+  | { kind: "file"; path: string };
+
 // ── Skills registry config ────────────────────────────────────────────────────
 
 export const SkillsRegistryConfigSchema = z.object({

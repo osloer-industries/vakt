@@ -233,13 +233,18 @@ export async function resolveSecretRefs(
     }),
   );
 
-  let resolved = value;
+  const valueByRef = new Map<string, string>();
   for (const { ref, val } of resolvedValues) {
     if (val === null) {
       missing.push(ref);
     } else {
-      resolved = resolved.replaceAll(`secret:${ref}`, val);
+      valueByRef.set(ref, val);
     }
   }
+
+  const resolved = value.replace(/secret:((?:vault|op|azure):[\w./-]+|\w+)/g, (match, ref: string) => {
+    const substituted = valueByRef.get(ref);
+    return substituted ?? match;
+  });
   return { resolved, missing };
 }

@@ -10,8 +10,7 @@ import {
   resolveWritableFileUnderRoots,
   userPathRoots,
 } from "../lib/safe-input";
-import { fetchHttpsResource } from "../lib/remote";
-import { rebuildHttpsUrl } from "../lib/safe-url";
+import { fetchHttpsResource, parseRegistryHttpsUrl } from "../lib/remote";
 import { cloneRegistrySkill } from "../lib/git-clone";
 
 const bold   = (s: string) => `\x1b[1m${s}\x1b[0m`;
@@ -24,9 +23,9 @@ const warn   = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
 const info   = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
 
 async function fetchIndex(configuredUrl: string, token?: string): Promise<SkillsIndexEntry[] | null> {
-  let indexUrl: string;
+  let indexUrl: URL;
   try {
-    indexUrl = rebuildHttpsUrl(configuredUrl);
+    indexUrl = parseRegistryHttpsUrl(configuredUrl);
   } catch {
     console.error("skills.registry.url must be a valid https:// URL");
     return null;
