@@ -2,7 +2,7 @@ import type { Command } from "commander";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadAgentConfig } from "../lib/config";
-import { SkillsIndexSchema, type SkillsIndexEntry } from "../lib/schemas";
+import { SkillsIndexSchema, type SkillsIndexEntry, type SkillsRegistryConfig } from "../lib/schemas";
 import { verifyPackage } from "../lib/verify";
 import {
   assertSafeSkillName,
@@ -10,7 +10,7 @@ import {
   resolveWritableFileUnderRoots,
   userPathRoots,
 } from "../lib/safe-input";
-import { fetchHttpsResource, parseRegistryHttpsUrl } from "../lib/remote";
+import { fetchHttpsDocument } from "../lib/remote";
 import { cloneRegistrySkill } from "../lib/git-clone";
 
 const bold   = (s: string) => `\x1b[1m${s}\x1b[0m`;
@@ -22,17 +22,9 @@ const ok     = (s: string) => console.log(`  ${green("✓")}  ${s}`);
 const warn   = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
 const info   = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
 
-async function fetchIndex(configuredUrl: string, token?: string): Promise<SkillsIndexEntry[] | null> {
-  let indexUrl: URL;
+async function fetchIndex(registry: SkillsRegistryConfig, token?: string): Promise<SkillsIndexEntry[] | null> {
   try {
-    indexUrl = parseRegistryHttpsUrl(configuredUrl);
-  } catch {
-    console.error("skills.registry.url must be a valid https:// URL");
-    return null;
-  }
-
-  try {
-    const body = await fetchHttpsResource(indexUrl, token);
+    const body = await fetchHttpsDocument({ kind: "document", url: registry.indexUrl }, token);
     if (body === null) {
       console.error("Error fetching skills index: request failed");
       return null;
@@ -112,10 +104,10 @@ export function registerRegistry(program: Command): void {
       const registryCfg = cfg.skills?.registry;
       if (!registryCfg?.url) {
         console.error("No skills.registry.url configured.");
-        console.error("Set it with: vakt config set skills.registry.url https://example.com/skills-index.json");
+        console.error("Set it with: vakt config set skills.registry.url env:SKILLS_REGISTRY_URL");
         process.exit(1);
       }
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       console.log("");
       console.log(bold("Available skills"));
@@ -142,7 +134,7 @@ export function registerRegistry(program: Command): void {
         console.error("No skills.registry.url configured.");
         process.exit(1);
       }
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       const results = searchSkills(entries, query);
       console.log("");
@@ -175,7 +167,7 @@ export function registerRegistry(program: Command): void {
         console.error("No skills.registry.url configured.");
         process.exit(1);
       }
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       const entry = entries.find((s) => s.name === name);
       if (!entry) {

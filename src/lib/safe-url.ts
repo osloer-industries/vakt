@@ -1,9 +1,10 @@
 import { join, resolve } from "node:path";
-import { type RemoteResourceTarget } from "./schemas";
+import {
+  type HttpsFetchTarget,
+  type RemotePullBase,
+  type RemoteResourceTarget,
+} from "./schemas";
 import { assertSafePath } from "./safe-input";
-
-const GITHUB_RAW_ORIGIN = "https://raw.githubusercontent.com";
-const GITLAB_ORIGIN = "https://gitlab.com";
 
 function assertHttpsNoCredentials(parsed: URL): void {
   if (parsed.username || parsed.password) {
@@ -121,55 +122,121 @@ export function rebuildHttpsChildUrl(base: string, childPath: string): string {
   return parseHttpsOutboundUrl(`${normalizedBase}/${childPath}`).href;
 }
 
-function gitHubRawArtifactUrl(slug: string, filename: string): URL {
-  assertGitHubOrGitLabSlug(slug);
-  assertRemoteFilename(filename);
-  const url = new URL(`${GITHUB_RAW_ORIGIN}/${slug}/main/${filename}`);
-  if (url.origin !== GITHUB_RAW_ORIGIN) {
-    throw new Error("Refusing non-GitHub raw URL");
+function resolveEnvVarName(spec: string): string {
+  const varName = spec.slice("env:".length);
+  if (!/^\w+$/.test(varName)) {
+    throw new Error("Invalid environment variable name in URL spec");
   }
-  return url;
+  return varName;
 }
 
-function gitLabRawArtifactUrl(slug: string, filename: string): URL {
-  assertGitHubOrGitLabSlug(slug);
-  assertRemoteFilename(filename);
-  const url = new URL(`${GITLAB_ORIGIN}/${slug}/-/raw/main/${filename}`);
-  if (url.origin !== GITLAB_ORIGIN) {
-    throw new Error("Refusing non-GitLab raw URL");
-  }
-  return url;
-}
-
-/** Resolve a remote config base + relative file to either https or local file target. */
-export function resolveRemoteResourceTarget(base: string, filename: string): RemoteResourceTarget {
-  assertRemoteFilename(filename);
-
-  const trimmed = base.replace(/\/$/, "");
+function parseRemotePullBaseFromValue(value: string, allowHttpsTree: boolean): RemotePullBase {
+  const trimmed = value.replace(/\/$/, "");
 
   const ghMatch = /^https?:\/\/github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(trimmed);
   if (ghMatch?.[1]) {
-    return { kind: "https", url: gitHubRawArtifactUrl(ghMatch[1], filename) };
+    assertGitHubOrGitLabSlug(ghMatch[1]);
+    return { kind: "github", slug: ghMatch[1] };
   }
 
   const glMatch = /^https?:\/\/gitlab\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(trimmed);
   if (glMatch?.[1]) {
-    return { kind: "https", url: gitLabRawArtifactUrl(glMatch[1], filename) };
+    assertGitHubOrGitLabSlug(glMatch[1]);
+    return { kind: "gitlab", slug: glMatch[1] };
   }
 
   if (trimmed.startsWith("file://")) {
     const localRoot = trimmed.slice("file://".length);
-    const path = resolve(join(localRoot, filename));
-    assertSafePath(path);
-    return { kind: "file", path };
+    assertSafePath(localRoot);
+    return { kind: "file-root", rootPath: localRoot };
   }
 
   if (trimmed.startsWith("/")) {
-    const path = resolve(join(trimmed, filename));
+    assertSafePath(trimmed);
+    return { kind: "file-root", rootPath: trimmed };
+  }
+
+  if (trimmed.startsWith("https://")) {
+    if (!allowHttpsTree) {
+      throw new Error(
+        "remote.url cannot be a bare https URL in config; use env:VAR_NAME, github:owner/repo, or a GitHub/GitLab repo URL",
+      );
+    }
+    return { kind: "https-tree", baseUrl: parseHttpsOutboundUrl(trimmed) };
+  }
+
+  throw new Error("Invalid remote.url");
+}
+
+/** Parse remote.url into a structured pull base (GitHub/GitLab, file roots, or env-resolved HTTPS). */
+export function parseRemotePullBase(spec: string): RemotePullBase {
+  const trimmed = spec.trim();
+  if (trimmed.startsWith("env:")) {
+    const varName = resolveEnvVarName(trimmed);
+    const value = process.env[varName];
+    if (value === undefined || value.length === 0) {
+      throw new Error(`remote.url references unset environment variable: ${varName}`);
+    }
+    return parseRemotePullBaseFromValue(value, true);
+  }
+  if (trimmed.startsWith("github:")) {
+    const slug = trimmed.slice("github:".length);
+    assertGitHubOrGitLabSlug(slug);
+    return { kind: "github", slug };
+  }
+  if (trimmed.startsWith("gitlab:")) {
+    const slug = trimmed.slice("gitlab:".length);
+    assertGitHubOrGitLabSlug(slug);
+    return { kind: "gitlab", slug };
+  }
+  return parseRemotePullBaseFromValue(trimmed, false);
+}
+
+export function resolveSkillsRegistryIndexUrl(spec: string): URL {
+  const trimmed = spec.trim();
+  if (trimmed.startsWith("env:")) {
+    const varName = resolveEnvVarName(trimmed);
+    const value = process.env[varName];
+    if (value === undefined || value.length === 0) {
+      throw new Error(`skills.registry.url references unset environment variable: ${varName}`);
+    }
+    return parseHttpsOutboundUrl(value);
+  }
+  if (trimmed.startsWith("https://")) {
+    throw new Error("skills.registry.url must use env:VAR_NAME for https URLs");
+  }
+  throw new Error("Invalid skills.registry.url");
+}
+
+function buildHttpsChildDocumentUrl(base: URL, child: string): URL {
+  assertRemoteFilename(child);
+  const basePath = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
+  return new URL(`${basePath}${child}${base.search}`, base.origin);
+}
+
+function httpsFetchTargetForArtifact(pullBase: RemotePullBase, filename: string): HttpsFetchTarget {
+  assertRemoteFilename(filename);
+  switch (pullBase.kind) {
+    case "github":
+      return { kind: "github-raw", slug: pullBase.slug, artifact: filename };
+    case "gitlab":
+      return { kind: "gitlab-raw", slug: pullBase.slug, artifact: filename };
+    case "https-tree":
+      return { kind: "document", url: buildHttpsChildDocumentUrl(pullBase.baseUrl, filename) };
+    default: {
+      const exhaustive: never = pullBase;
+      throw new Error(`Remote pull base is not HTTPS: ${String(exhaustive)}`);
+    }
+  }
+}
+
+/** Resolve a remote pull base + relative file to either https fetch plan or local file path. */
+export function resolveRemoteArtifactTarget(pullBase: RemotePullBase, filename: string): RemoteResourceTarget {
+  assertRemoteFilename(filename);
+  if (pullBase.kind === "file-root") {
+    const path = resolve(join(pullBase.rootPath, filename));
     assertSafePath(path);
     return { kind: "file", path };
   }
-
-  const childHref = rebuildHttpsChildUrl(trimmed, filename);
-  return { kind: "https", url: parseHttpsOutboundUrl(childHref) };
+  return { kind: "https", fetch: httpsFetchTargetForArtifact(pullBase, filename) };
 }

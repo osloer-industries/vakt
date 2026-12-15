@@ -2,17 +2,18 @@ import { join } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import providersRaw from "../providers.json";
 import {
-  AgentConfigSchema, McpConfigSchema, ProvidersSchema,
+  McpConfigSchema, ProvidersSchema,
   type AgentConfig, type McpConfig, type Providers, type Provider,
 } from "./schemas";
+import { enrichAgentConfig } from "./config-enrich";
 import { currentPlatformKey, platformStringPath } from "./type-guards";
 
 export const AGENTS_DIR = process.env["AGENTS_DIR"] ?? join(process.env["HOME"] ?? "~", ".agents");
 
 export function loadAgentConfig(): AgentConfig {
   const path = join(AGENTS_DIR, "config.json");
-  if (!existsSync(path)) return AgentConfigSchema.parse({});
-  return AgentConfigSchema.parse(JSON.parse(readFileSync(path, "utf-8")));
+  if (!existsSync(path)) return enrichAgentConfig({});
+  return enrichAgentConfig(JSON.parse(readFileSync(path, "utf-8")));
 }
 
 export function loadMcpConfig(): McpConfig {

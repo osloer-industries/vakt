@@ -5,8 +5,7 @@ export {
 } from "./remote-artifact";
 export { mergeRemoteMcp } from "./remote-merge";
 export {
-  fetchHttpsResource,
-  parseRegistryHttpsUrl,
+  fetchHttpsDocument,
   postModelRouterJson,
   resolveModelRouterChatEndpoint,
 } from "./outbound-http";

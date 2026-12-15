@@ -87,11 +87,28 @@ export const RemoteConfigSchema = z.object({
   autoSync: z.boolean().default(false),
 });
 
-export type RemoteConfig = z.infer<typeof RemoteConfigSchema>;
+export type RemoteConfigFields = z.infer<typeof RemoteConfigSchema>;
+
+export type RemoteConfig = RemoteConfigFields & {
+  pullBase: RemotePullBase;
+};
+
+/** Where remote policy artifacts are pulled from (parsed from remote.url). */
+export type RemotePullBase =
+  | { kind: "github"; slug: string }
+  | { kind: "gitlab"; slug: string }
+  | { kind: "https-tree"; baseUrl: URL }
+  | { kind: "file-root"; rootPath: string };
+
+/** Outbound HTTPS fetch plan (built from fixed origins or env-resolved bases). */
+export type HttpsFetchTarget =
+  | { kind: "github-raw"; slug: string; artifact: string }
+  | { kind: "gitlab-raw"; slug: string; artifact: string }
+  | { kind: "document"; url: URL };
 
 /** Resolved remote policy artifact location (https fetch or local file). */
 export type RemoteResourceTarget =
-  | { kind: "https"; url: URL }
+  | { kind: "https"; fetch: HttpsFetchTarget }
   | { kind: "file"; path: string };
 
 // ── Skills registry config ────────────────────────────────────────────────────
@@ -100,6 +117,12 @@ export const SkillsRegistryConfigSchema = z.object({
   url: z.string(),
   token: z.string().optional(),
 });
+
+export type SkillsRegistryConfigFields = z.infer<typeof SkillsRegistryConfigSchema>;
+
+export type SkillsRegistryConfig = SkillsRegistryConfigFields & {
+  indexUrl: URL;
+};
 
 export const SkillsIndexEntrySchema = z.object({
   name: z.string(),
@@ -297,7 +320,14 @@ export type StdioServer = z.infer<typeof StdioServerSchema>;
 export type HttpServer = z.infer<typeof HttpServerSchema>;
 export type McpServer = z.infer<typeof McpServerSchema>;
 export type McpConfig = z.infer<typeof McpConfigSchema>;
-export type AgentConfig = z.infer<typeof AgentConfigSchema>;
+type AgentConfigParsed = z.infer<typeof AgentConfigSchema>;
+
+export type AgentConfig = Omit<AgentConfigParsed, "remote" | "skills"> & {
+  remote?: RemoteConfig;
+  skills?: {
+    registry?: SkillsRegistryConfig;
+  };
+};
 export type ModelRouter = z.infer<typeof AgentConfigSchema>["modelRouter"];
 export type Provider = z.infer<typeof ProviderSchema>;
 export type Providers = z.infer<typeof ProvidersSchema>;

@@ -2,7 +2,8 @@ import { describe, it, expect } from "bun:test";
 import {
   buildModelRouterChatCompletionsUrl,
   parseModelRouterBaseUrl,
-  resolveRemoteResourceTarget,
+  parseRemotePullBase,
+  resolveRemoteArtifactTarget,
 } from "./safe-url";
 
 describe("parseModelRouterBaseUrl", () => {
@@ -25,13 +26,25 @@ describe("buildModelRouterChatCompletionsUrl", () => {
   });
 });
 
-describe("resolveRemoteResourceTarget", () => {
-  it("maps github repos to raw.githubusercontent.com", () => {
-    const target = resolveRemoteResourceTarget("https://github.com/acme/skills", "policy.json");
+describe("parseRemotePullBase", () => {
+  it("accepts github repo URLs and github: shorthand", () => {
+    expect(parseRemotePullBase("https://github.com/acme/skills").kind).toBe("github");
+    expect(parseRemotePullBase("github:acme/skills").slug).toBe("acme/skills");
+    expect(() => parseRemotePullBase("https://cdn.example.com/base")).toThrow(/env:VAR_NAME/);
+  });
+});
+
+describe("resolveRemoteArtifactTarget", () => {
+  it("maps github pull bases to github-raw fetch plans", () => {
+    const pullBase = parseRemotePullBase("https://github.com/acme/skills");
+    const target = resolveRemoteArtifactTarget(pullBase, "policy.json");
     expect(target.kind).toBe("https");
     if (target.kind === "https") {
-      expect(target.url.hostname).toBe("raw.githubusercontent.com");
-      expect(target.url.pathname).toBe("/acme/skills/main/policy.json");
+      expect(target.fetch.kind).toBe("github-raw");
+      if (target.fetch.kind === "github-raw") {
+        expect(target.fetch.slug).toBe("acme/skills");
+        expect(target.fetch.artifact).toBe("policy.json");
+      }
     }
   });
 });
