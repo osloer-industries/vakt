@@ -4,7 +4,7 @@ import type { ModelRouter } from "../lib/schemas";
 import { buildSignals, selectBackend } from "../lib/router";
 import { AuditStore } from "../lib/audit";
 import { resolveSecretRefs } from "../lib/secrets";
-import { postHttpsJson } from "../lib/remote";
+import { postModelRouterJson, resolveModelRouterChatEndpoint } from "../lib/outbound-http";
 
 const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
 const green = (s: string) => `\x1b[32m${s}\x1b[0m`;
@@ -46,7 +46,8 @@ export function registerRoute(program: Command): void {
       
       const port = opts.port ? Number.parseInt(opts.port, 10) : routerConfig.port;
       const backends = routerConfig.backends ?? {};
-      
+      const resolvedBackends = resolveModelRouterBackends(backends);
+
       console.log(bold("Starting vakt model router..."));
       info(`Port: ${port}`);
       info(`Backends: ${Object.keys(backends).join(", ") || "none configured"}`);
@@ -95,7 +96,7 @@ export function registerRoute(program: Command): void {
             );
           }
           
-          const backend = backends[result.backend];
+          const backend = resolvedBackends[result.backend];
           if (!backend) {
             return new Response(
               JSON.stringify({ error: `Backend '${result.backend}' not configured` }),
@@ -122,7 +123,7 @@ export function registerRoute(program: Command): void {
           }
           
           try {
-            const response = await postHttpsJson(backend.url, JSON.stringify(body), apiKey);
+            const response = await postModelRouterJson(backend.chatEndpoint, JSON.stringify(body), apiKey);
             
             return new Response(response.body, {
               status: response.status,
@@ -147,6 +148,32 @@ export function registerRoute(program: Command): void {
       
       await new Promise(() => {});
     });
+}
+
+function resolveModelRouterBackends(
+  backends: NonNullable<ModelRouter>["backends"],
+): Record<string, { chatEndpoint: URL; apiKey?: string }> {
+  const resolved: Record<string, { chatEndpoint: URL; apiKey?: string }> = {};
+  if (backends === undefined) {
+    return resolved;
+  }
+  for (const [name, backend] of Object.entries(backends)) {
+    let chatEndpoint: URL;
+    try {
+      chatEndpoint = resolveModelRouterChatEndpoint(backend.url);
+    } catch (e) {
+      console.error(
+        `Invalid model-router backend URL for '${name}': ${e instanceof Error ? e.message : String(e)}`,
+      );
+      process.exit(1);
+    }
+    const entry: { chatEndpoint: URL; apiKey?: string } = { chatEndpoint };
+    if (backend.apiKey !== undefined) {
+      entry.apiKey = backend.apiKey;
+    }
+    resolved[name] = entry;
+  }
+  return resolved;
 }
 
 function testRouting(
