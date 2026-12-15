@@ -25,15 +25,17 @@ function enrichSkillsRegistry(registry: SkillsRegistryConfigFields): SkillsRegis
 /** Attach parsed remote pull bases and registry index URLs (env/github/gitlab only). */
 export function enrichAgentConfig(raw: unknown): AgentConfig {
   const parsed = AgentConfigSchema.parse(raw);
-  const enriched: AgentConfig = { ...parsed };
-  if (parsed.remote !== undefined) {
-    enriched.remote = enrichRemoteConfig(parsed.remote);
+  const { remote, skills, ...rest } = parsed;
+  const enriched: AgentConfig = { ...rest };
+  if (remote !== undefined) {
+    enriched.remote = enrichRemoteConfig(remote);
   }
-  if (parsed.skills?.registry !== undefined) {
+  if (skills?.registry !== undefined) {
     enriched.skills = {
-      ...parsed.skills,
-      registry: enrichSkillsRegistry(parsed.skills.registry),
+      registry: enrichSkillsRegistry(skills.registry),
     };
+  } else if (skills !== undefined) {
+    enriched.skills = {};
   }
   return enriched;
 }

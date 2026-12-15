@@ -214,7 +214,10 @@ function buildHttpsChildDocumentUrl(base: URL, child: string): URL {
   return new URL(`${basePath}${child}${base.search}`, base.origin);
 }
 
-function httpsFetchTargetForArtifact(pullBase: RemotePullBase, filename: string): HttpsFetchTarget {
+function httpsFetchTargetForArtifact(
+  pullBase: Exclude<RemotePullBase, { kind: "file-root" }>,
+  filename: string,
+): HttpsFetchTarget {
   assertRemoteFilename(filename);
   switch (pullBase.kind) {
     case "github":
@@ -238,5 +241,6 @@ export function resolveRemoteArtifactTarget(pullBase: RemotePullBase, filename: 
     assertSafePath(path);
     return { kind: "file", path };
   }
-  return { kind: "https", fetch: httpsFetchTargetForArtifact(pullBase, filename) };
+  const httpsBase = pullBase;
+  return { kind: "https", fetch: httpsFetchTargetForArtifact(httpsBase, filename) };
 }

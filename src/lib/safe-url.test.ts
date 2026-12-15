@@ -29,7 +29,11 @@ describe("buildModelRouterChatCompletionsUrl", () => {
 describe("parseRemotePullBase", () => {
   it("accepts github repo URLs and github: shorthand", () => {
     expect(parseRemotePullBase("https://github.com/acme/skills").kind).toBe("github");
-    expect(parseRemotePullBase("github:acme/skills").slug).toBe("acme/skills");
+    const shorthand = parseRemotePullBase("github:acme/skills");
+    expect(shorthand.kind).toBe("github");
+    if (shorthand.kind === "github") {
+      expect(shorthand.slug).toBe("acme/skills");
+    }
     expect(() => parseRemotePullBase("https://cdn.example.com/base")).toThrow(/env:VAR_NAME/);
   });
 });
