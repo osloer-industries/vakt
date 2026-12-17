@@ -121,4 +121,12 @@ describe("resolveSecretRefs", () => {
     expect(resolved).toBe("Bearer alpha:beta");
     expect(missing).toHaveLength(0);
   });
+
+  it("does not truncate longer secret names when shorter names share a prefix", async () => {
+    await secretsSet("TOKEN", "first");
+    await secretsSet("TOKEN_EXTRA", "second");
+    const { resolved, missing } = await resolveSecretRefs("a secret:TOKEN:secret:TOKEN_EXTRA b");
+    expect(resolved).toBe("a first:second b");
+    expect(missing).toHaveLength(0);
+  });
 });

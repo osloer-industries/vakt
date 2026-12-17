@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
-import { rmSync } from "fs";
+import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { createProxy } from "./proxy";
 import { AuditStore } from "../lib/audit";
 import { expectAt } from "../lib/test-assert";
 
-const DB = join(tmpdir(), `proxy-test-${process.pid}.db`);
+const DB_DIR = mkdtempSync(join(tmpdir(), "vakt-proxy-test-"));
+const DB = join(DB_DIR, "audit.db");
 let savedAgentsDir: string | undefined;
 
 function makeStore(): AuditStore {
