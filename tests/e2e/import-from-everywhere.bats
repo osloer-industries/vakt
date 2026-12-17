@@ -164,10 +164,9 @@ JSON
 
 # ── Skills import ────────────────────────────────────────────────────────────
 
-@test "import-from-everywhere imports skills from cursor skills dir" {
-  local cursor_dir
-  cursor_dir="$(mock_provider_config cursor)"
-  local skill_dir="$cursor_dir/skills/my-skill"
+@test "import-from-everywhere imports skills from claude skills dir" {
+  mock_provider_config claude >/dev/null
+  local skill_dir="$HOME/.claude/skills/my-skill"
   mkdir -p "$skill_dir"
   create_test_skill "$skill_dir" "my-skill"
 
@@ -180,9 +179,8 @@ JSON
 }
 
 @test "import-from-everywhere skips skills already present" {
-  local cursor_dir
-  cursor_dir="$(mock_provider_config cursor)"
-  local skill_dir="$cursor_dir/skills/existing-skill"
+  mock_provider_config claude >/dev/null
+  local skill_dir="$HOME/.claude/skills/existing-skill"
   mkdir -p "$skill_dir"
   create_test_skill "$skill_dir" "existing-skill"
 
