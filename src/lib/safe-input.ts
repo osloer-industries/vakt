@@ -123,6 +123,15 @@ function assertSafePathSegment(segment: string): void {
   }
 }
 
+/** Create a directory tree without a check-then-use race (CWE-367). */
+export function ensureDirectory(dir: string, mode = 0o700): void {
+  assertSafePath(dir);
+  mkdirSync(dir, { recursive: true, mode });
+  if (!statSync(dir).isDirectory()) {
+    throw new Error(`Not a directory: ${dir}`);
+  }
+}
+
 /**
  * Resolve a writable file path under allowed roots, creating safe intermediate directories as needed.
  */
@@ -159,16 +168,16 @@ export function resolveWritableFileUnderRoots(userPath: string, allowedRoots: re
     assertSafePathSegment(part);
   }
 
-  let cur = boundedDir;
+  let writableParent = boundedDir;
   for (const part of relParts) {
-    cur = join(cur, part);
-    assertSafePath(cur);
-    if (!existsSync(cur)) {
-      mkdirSync(cur);
-    }
+    writableParent = join(writableParent, part);
+    assertSafePath(writableParent);
+  }
+  if (relParts.length > 0) {
+    ensureDirectory(writableParent);
   }
 
-  const target = join(cur, fileName);
+  const target = join(writableParent, fileName);
   assertSafePath(target);
   return target;
 }

@@ -65,7 +65,7 @@ function loadPullRemoteConfig(): RemoteCfg {
   const cfg = loadAgentConfig();
   if (!cfg.remote?.url) {
     console.error("No remote.url configured.");
-    console.error("Set it with: vakt config set remote.url https://github.com/org/agent-config");
+    console.error("Set it with: vakt config set remote.url https://github.com/org/agent-config (or github:org/repo)");
     process.exit(1);
   }
   return cfg.remote;
