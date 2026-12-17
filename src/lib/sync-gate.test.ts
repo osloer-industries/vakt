@@ -1,10 +1,11 @@
-import { describe, test, expect } from "bun:test";
-import { writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { describe, test, expect, beforeEach, afterEach } from "bun:test";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { collectGateIssues } from "./sync-gate";
 import type { Policy, McpConfig } from "./schemas";
+import { createTestTempDir, removeTestTempDir } from "./test-temp";
 
-const tmp = "/tmp/vakt-gate-test";
+let tmp: string;
 
 const basePolicy: Policy = {
   version: "1",
@@ -18,11 +19,15 @@ function makeSkill(name: string, content: string): void {
 }
 
 describe("collectGateIssues — skill checks", () => {
+  beforeEach(() => {
+    tmp = createTestTempDir("vakt-gate-test-");
+  });
+  afterEach(() => removeTestTempDir(tmp));
+
   test("no issues for clean scoped skill", () => {
     makeSkill("clean", "---\nname: clean\nallowed-tools: [Read]\n---\n\nSafe instructions.\n");
     const result = collectGateIssues(join(tmp, "skills"), {}, basePolicy);
     expect(result.issues.filter(i => i.name === "clean")).toHaveLength(0);
-    rmSync(tmp, { recursive: true });
   });
 
   test("warns for unscoped skill by default", () => {
@@ -30,7 +35,6 @@ describe("collectGateIssues — skill checks", () => {
     const result = collectGateIssues(join(tmp, "skills"), {}, basePolicy);
     const issue = result.issues.find(i => i.name === "unscoped" && i.code === "unscoped");
     expect(issue?.severity).toBe("warn");
-    rmSync(tmp, { recursive: true });
   });
 
   test("suppresses unscoped warning when warnUnscoped is false", () => {
@@ -39,7 +43,6 @@ describe("collectGateIssues — skill checks", () => {
     const result = collectGateIssues(join(tmp, "skills"), {}, policy);
     const issue = result.issues.find(i => i.name === "unscoped" && i.code === "unscoped");
     expect(issue).toBeUndefined();
-    rmSync(tmp, { recursive: true });
   });
 
   test("scopeRequired still errors even when warnUnscoped is false", () => {
@@ -48,7 +51,6 @@ describe("collectGateIssues — skill checks", () => {
     const result = collectGateIssues(join(tmp, "skills"), {}, policy);
     const issue = result.issues.find(i => i.name === "unscoped" && i.code === "unscoped");
     expect(issue?.severity).toBe("error");
-    rmSync(tmp, { recursive: true });
   });
 
   test("errors for unscoped skill when scopeRequired", () => {
@@ -58,7 +60,6 @@ describe("collectGateIssues — skill checks", () => {
     const issue = result.issues.find(i => i.name === "unscoped" && i.code === "unscoped");
     expect(issue?.severity).toBe("error");
     expect(result.hasErrors).toBe(true);
-    rmSync(tmp, { recursive: true });
   });
 
   test("warns on curl-pipe-sh hazard by default", () => {
@@ -66,7 +67,6 @@ describe("collectGateIssues — skill checks", () => {
     const result = collectGateIssues(join(tmp, "skills"), {}, basePolicy);
     const issue = result.issues.find(i => i.name === "risky" && i.code === "curl-pipe-sh");
     expect(issue?.severity).toBe("warn");
-    rmSync(tmp, { recursive: true });
   });
 
   test("errors on hazard when blockOnHazards", () => {
@@ -75,12 +75,16 @@ describe("collectGateIssues — skill checks", () => {
     const result = collectGateIssues(join(tmp, "skills"), {}, policy);
     const issue = result.issues.find(i => i.name === "risky" && i.code === "curl-pipe-sh");
     expect(issue?.severity).toBe("error");
-    rmSync(tmp, { recursive: true });
   });
 });
 
 describe("collectGateIssues — MCP checks", () => {
-  const emptySkillsDir = "/tmp/vakt-gate-no-skills";
+  let emptySkillsDir: string;
+
+  beforeEach(() => {
+    emptySkillsDir = createTestTempDir("vakt-gate-no-skills-");
+  });
+  afterEach(() => removeTestTempDir(emptySkillsDir));
 
   test("no issues for clean pinned stdio server", () => {
     const config: McpConfig = {

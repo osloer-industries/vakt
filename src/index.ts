@@ -22,6 +22,7 @@ import { registerRegistry } from "./commands/registry";
 import { registerAgent } from "./commands/agent";
 import { registerPlanValidate } from "./commands/plan-validate";
 import { registerRoute } from "./commands/route";
+import { registerDoctor } from "./commands/doctor";
 
 const program = new Command();
 program
@@ -50,6 +51,7 @@ registerRegistry(program);
 registerAgent(program);
 registerPlanValidate(program);
 registerRoute(program);
+registerDoctor(program);
 
 if (import.meta.main) {
   program.parse();

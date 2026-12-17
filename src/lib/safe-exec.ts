@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { assertSafePath } from "./safe-input";
 import { envRecord } from "./type-guards";
 
@@ -27,6 +28,19 @@ function lookupExecutableInTrustedDirs(cmd: string): string | null {
  * Resolve an executable name to an absolute path using trusted directories only.
  * Returns null if not found or the name is unsafe.
  */
+/**
+ * Resolve a command name using the system lookup utility (user PATH).
+ * For sync/doctor discovery only — spawning still uses {@link resolveExecutable} where required.
+ */
+export function resolveCommandOnPath(cmd: string): string | null {
+  const lookup = process.platform === "win32"
+    ? String.raw`C:\Windows\System32\where.exe`
+    : "/usr/bin/which";
+  const result = spawnSync(lookup, [cmd], { encoding: "utf-8" });
+  if (result.status !== 0) return null;
+  return result.stdout.trim().split("\n")[0]?.trim() ?? null;
+}
+
 export function resolveExecutable(cmd: string): string | null {
   if (cmd.includes("/") || cmd.includes("\\")) {
     if (process.platform === "win32") {
