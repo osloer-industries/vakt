@@ -4,6 +4,15 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function readErrnoCode(err: object): string | undefined {
+  const code: unknown = Object.getOwnPropertyDescriptor(err, "code")?.value;
+  return typeof code === "string" ? code : undefined;
+}
+
+export function isErrnoException(err: unknown): err is NodeJS.ErrnoException {
+  return typeof err === "object" && err !== null && readErrnoCode(err) !== undefined;
+}
+
 export function readString(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];
   return typeof value === "string" ? value : undefined;
