@@ -1,6 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { writeFileSync, mkdirSync, mkdtempSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { createTestTempDir, removeTestTempDir } from "../lib/test-temp";
 import { filterGlobal, getUnclassifiedServers, getUnclassifiedSkills, refreshSkills } from "./sync";
 import type { McpConfig } from "../lib/schemas";
 
@@ -65,8 +66,8 @@ describe("filterGlobal", () => {
 
 describe("getUnclassifiedServers", () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync("/tmp/vakt-sync-test-"); });
-  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+  beforeEach(() => { tmp = createTestTempDir("vakt-sync-test-"); });
+  afterEach(() => removeTestTempDir(tmp));
 
   test("returns empty array when no mcp-config.json", () => {
     expect(getUnclassifiedServers(tmp)).toEqual([]);
@@ -116,8 +117,8 @@ describe("getUnclassifiedServers", () => {
 
 describe("refreshSkills", () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync("/tmp/vakt-refresh-test-"); });
-  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+  beforeEach(() => { tmp = createTestTempDir("vakt-refresh-test-"); });
+  afterEach(() => removeTestTempDir(tmp));
 
   test("returns early (no throw) when skills dir does not exist", async () => {
     await refreshSkills(tmp, false);
@@ -146,8 +147,8 @@ describe("refreshSkills", () => {
 
 describe("getUnclassifiedSkills", () => {
   let tmp: string;
-  beforeEach(() => { tmp = mkdtempSync("/tmp/vakt-skills-test-"); });
-  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+  beforeEach(() => { tmp = createTestTempDir("vakt-skills-test-"); });
+  afterEach(() => removeTestTempDir(tmp));
 
   test("returns empty array when no skills dir", () => {
     expect(getUnclassifiedSkills(tmp)).toEqual([]);

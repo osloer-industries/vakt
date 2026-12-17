@@ -1,13 +1,33 @@
-import { writeFileSync, unlinkSync, existsSync } from "node:fs";
+import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
 import { loadMcpConfig, loadAgentConfig } from "../lib/config";
 import { AuditStore } from "../lib/audit";
 import { ProcessManager } from "./process-manager";
 import { SOCKET_PATH, PID_PATH, parseDaemonCmd, type DaemonCmd, type DaemonResponse } from "./ipc";
-import { parseJsonUnknown } from "../lib/type-guards";
+import { isErrnoException, parseJsonUnknown } from "../lib/type-guards";
+
+function unlinkIfPresent(path: string): void {
+  try {
+    unlinkSync(path);
+  } catch (err) {
+    if (!(isErrnoException(err) && err.code === "ENOENT")) {
+      throw err;
+    }
+  }
+}
+
+function writePidFile(): void {
+  unlinkIfPresent(PID_PATH);
+  const fd = openSync(PID_PATH, "wx", 0o600);
+  try {
+    writeSync(fd, `${process.pid}\n`, undefined, "utf-8");
+  } finally {
+    closeSync(fd);
+  }
+}
 
 function cleanupDaemonFiles(): void {
-  if (existsSync(PID_PATH)) unlinkSync(PID_PATH);
-  if (existsSync(SOCKET_PATH)) unlinkSync(SOCKET_PATH);
+  unlinkIfPresent(PID_PATH);
+  unlinkIfPresent(SOCKET_PATH);
 }
 
 export function runDaemon(): void {
@@ -17,11 +37,11 @@ export function runDaemon(): void {
   store.init();
   const pm = new ProcessManager(mcpConfig, agentConfig);
 
-  writeFileSync(PID_PATH, process.pid.toString());
+  writePidFile();
   process.on("exit", cleanupDaemonFiles);
   process.on("SIGTERM", () => { cleanupDaemonFiles(); process.exit(0); });
 
-  if (existsSync(SOCKET_PATH)) unlinkSync(SOCKET_PATH);
+  unlinkIfPresent(SOCKET_PATH);
 
   Bun.listen({
     unix: SOCKET_PATH,

@@ -1,9 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { mkdirSync, rmSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildServerEntry } from "./add-server";
-
-const tmp = "/tmp/vakt-add-server-test";
+import { createTestTempDir, removeTestTempDir } from "../lib/test-temp";
 
 describe("buildServerEntry", () => {
   test("builds a stdio server entry with global: false by default", () => {
@@ -34,16 +33,19 @@ describe("buildServerEntry", () => {
 });
 
 describe("add-server writes global field to mcp-config.json", () => {
-  const agentsDir = join(tmp, ".agents");
-  const mcpPath = join(agentsDir, "mcp-config.json");
+  let tmp: string;
+  let agentsDir: string;
+  let mcpPath: string;
 
   beforeEach(async () => {
+    tmp = createTestTempDir("vakt-add-server-test-");
+    agentsDir = join(tmp, ".agents");
+    mcpPath = join(agentsDir, "mcp-config.json");
     mkdirSync(agentsDir, { recursive: true });
-    // Write empty mcp-config.json
     await Bun.write(mcpPath, "{}");
   });
 
-  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+  afterEach(() => removeTestTempDir(tmp));
 
   test("written stdio entry has global: true when flag passed", async () => {
     const { addServerToConfig } = await import("./add-server");

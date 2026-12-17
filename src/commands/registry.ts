@@ -1,5 +1,5 @@
 import type { Command } from "commander";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { loadAgentConfig } from "../lib/config";
 import {
@@ -10,9 +10,11 @@ import {
 import { verifyPackage } from "../lib/verify";
 import {
   assertSafeSkillName,
+  ensureDirectory,
   resolveWritableFileUnderRoots,
   userPathRoots,
 } from "../lib/safe-input";
+import { fetchHttpsDocument } from "../lib/remote";
 import { cloneRegistrySkill } from "../lib/git-clone";
 import { bold, dim, info, ok, warn } from "../lib/cli-style";
 
@@ -39,17 +41,14 @@ function printSkillEntry(s: SkillsIndexEntry): void {
   if (s.tags?.length) console.log(`    ${dim("tags:")} ${s.tags.join(", ")}`);
 }
 
-async function fetchIndex(indexUrl: string, token?: string): Promise<SkillsIndexEntry[] | null> {
-  const headers: Record<string, string> = { "User-Agent": "vakt-skills/1.0.0" };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
+async function fetchIndex(registry: SkillsRegistryConfig, token?: string): Promise<SkillsIndexEntry[] | null> {
   try {
-    const resp = await fetch(indexUrl, { headers, signal: AbortSignal.timeout(15000) });
-    if (!resp.ok) {
-      console.error(`Error fetching skills index: HTTP ${resp.status}`);
+    const body = await fetchHttpsDocument({ kind: "document", url: registry.indexUrl }, token);
+    if (body === null) {
+      console.error("Error fetching skills index: request failed");
       return null;
     }
-    const raw: unknown = await resp.json();
+    const raw: unknown = JSON.parse(body);
     const parsed = SkillsIndexSchema.safeParse(raw);
     if (!parsed.success) {
       console.error(`Invalid skills index format: ${parsed.error.issues[0]?.message}`);
@@ -84,7 +83,7 @@ function installSkill(entry: SkillsIndexEntry, agentsDir: string): boolean {
     info(`To update: rm -rf ${dest} && vakt registry skills install ${entry.name}`);
     return false;
   }
-  mkdirSync(boundedTarget, { recursive: true });
+  ensureDirectory(boundedTarget);
 
   if (entry.type === "git") {
     if (!entry.url.startsWith("https://")) {
@@ -117,7 +116,7 @@ export function registerRegistry(program: Command): void {
     .description("List all available skills in the registry")
     .action(async () => {
       const registryCfg = loadRegistryConnectionOrExit();
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       console.log("");
       console.log(bold("Available skills"));
@@ -133,7 +132,7 @@ export function registerRegistry(program: Command): void {
     .description("Search skills by name, description, or tag")
     .action(async (query: string) => {
       const registryCfg = loadRegistryConnectionOrExit();
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       const results = searchSkills(entries, query);
       console.log("");
@@ -156,7 +155,7 @@ export function registerRegistry(program: Command): void {
       const home = process.env["HOME"] ?? "~";
       const agentsDir = process.env["AGENTS_DIR"] ?? join(home, ".agents");
       const registryCfg = loadRegistryConnectionOrExit();
-      const entries = await fetchIndex(registryCfg.url, registryCfg.token);
+      const entries = await fetchIndex(registryCfg, registryCfg.token);
       if (!entries) process.exit(1);
       const entry = entries.find((s) => s.name === name);
       if (!entry) {
