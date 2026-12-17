@@ -1,6 +1,8 @@
 import { describe, it, expect } from "bun:test";
-import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { createTestTempDir } from "./test-temp";
+import { authorizationHeaderFromTokenSpec, rebuildHttpsUrl } from "./safe-url";
 import {
   sanitizeForLog,
   assertSafePath,
@@ -56,7 +58,7 @@ describe("resolveReadableFile", () => {
   });
 
   it("resolves an existing file", () => {
-    const tmp = mkdtempSync("/tmp/vakt-safe-");
+    const tmp = createTestTempDir("vakt-safe-");
     const f = join(tmp, "plan.md");
     writeFileSync(f, "# plan");
     const resolved = resolveReadableFile(f, testRoots(tmp));
@@ -67,7 +69,7 @@ describe("resolveReadableFile", () => {
 
 describe("resolveLocalDirectory", () => {
   it("rejects non-directories", () => {
-    const tmp = mkdtempSync("/tmp/vakt-safe-");
+    const tmp = createTestTempDir("vakt-safe-");
     const f = join(tmp, "file.txt");
     writeFileSync(f, "x");
     expect(() => resolveLocalDirectory(f, testRoots(tmp))).toThrow("Not a directory");
@@ -134,9 +136,29 @@ describe("assertSafePath", () => {
   });
 });
 
+describe("rebuildHttpsUrl", () => {
+  it("accepts https URLs and rejects others", () => {
+    expect(rebuildHttpsUrl("https://example.com/skills-index.json")).toContain("https://example.com/");
+    expect(() => rebuildHttpsUrl("http://example.com/")).toThrow();
+    expect(() => rebuildHttpsUrl("javascript:alert(1)")).toThrow();
+  });
+});
+
+describe("authorizationHeaderFromTokenSpec", () => {
+  it("reads bearer material from env: specs only", () => {
+    process.env.VAKT_TEST_BEARER = "test-token-value";
+    try {
+      expect(authorizationHeaderFromTokenSpec("env:VAKT_TEST_BEARER")).toBe("Bearer test-token-value");
+      expect(() => authorizationHeaderFromTokenSpec("ghp_inline_secret")).toThrow(/env:VAR_NAME/);
+    } finally {
+      delete process.env.VAKT_TEST_BEARER;
+    }
+  });
+});
+
 describe("resolveWritableFileUnderRoots", () => {
   it("accepts paths under a symlinked allowed root (macOS /var-style roots)", () => {
-    const base = mkdtempSync("/tmp/vakt-root-");
+    const base = createTestTempDir("vakt-root-");
     const link = `${base}-link`;
     try {
       mkdirSync(join(base, "nested"), { recursive: true });
