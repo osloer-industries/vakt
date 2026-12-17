@@ -1,13 +1,16 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
-import { writeFileSync, mkdirSync, rmSync, readFileSync } from "node:fs";
+import { writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setSkillGlobal } from "./add-skill";
+import { createTestTempDir, removeTestTempDir } from "../lib/test-temp";
 
-const tmp = "/tmp/vakt-add-skill-test";
+let tmp: string;
 
 describe("setSkillGlobal", () => {
-  beforeEach(() => mkdirSync(tmp, { recursive: true }));
-  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+  beforeEach(() => {
+    tmp = createTestTempDir("vakt-add-skill-test-");
+  });
+  afterEach(() => removeTestTempDir(tmp));
 
   test("creates SKILL.md with global: true when no SKILL.md exists", () => {
     setSkillGlobal(tmp, true);
