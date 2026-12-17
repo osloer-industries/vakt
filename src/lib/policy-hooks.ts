@@ -54,16 +54,6 @@ function policyContext(allow: ToolPermission[], deny: ToolPermission[]): string 
   return lines.join("\n");
 }
 
-/** Escape policy text for embedding as a JSON string literal (no shell interpolation). */
-function escapeJsonString(value: string): string {
-  return value
-    .replaceAll("\\", String.raw`\\`)
-    .replaceAll('"', String.raw`\"`)
-    .replaceAll("\n", String.raw`\n`)
-    .replaceAll("\r", String.raw`\r`)
-    .replaceAll("\t", String.raw`\t`);
-}
-
 function hookShellScript(context: string): string {
   const payload = JSON.stringify(
     { hookSpecificOutput: { additionalContext: context } },
