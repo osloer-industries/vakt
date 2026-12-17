@@ -63,6 +63,8 @@ jobs:
       timeout-minutes: 10
 
   agents-md-lint:
+    permissions:
+      contents: read
     uses: osloer-industries/.github/.github/workflows/agents-md-lint.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
 
   codeql:
@@ -96,6 +98,8 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   docker-e2e:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -116,6 +120,8 @@ jobs:
         run: docker compose -f tests/docker/docker-compose.yml logs
 
   test-macos:
+    permissions:
+      contents: read
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -172,6 +178,8 @@ jobs:
           bun run src/index.ts list
 
   test-linux:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -241,6 +249,8 @@ jobs:
 
   ci-passed:
     name: ci-passed
+    permissions:
+      contents: read
     needs:
       - workflow-security
       - build
