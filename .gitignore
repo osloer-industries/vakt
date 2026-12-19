@@ -4,6 +4,9 @@
 # Local planning docs (write freely, not committed)
 docs/plans/
 
+# Pinned CI tool caches
+.cache/
+
 # Dependencies
 node_modules/
 package-lock.json

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ciExecFile, resolveCiBinary } from "./ci-env.ts";
 import { walkRepoFiles } from "./ci-fs.ts";
+import { listShellScriptPaths } from "./shell-scripts.ts";
 
 const TscJs = join(process.cwd(), "node_modules", "typescript", "lib", "tsc.js");
 const NodeBin = process.execPath;
@@ -32,7 +33,7 @@ for (const file of readdirSync(workflowDir).filter((f) => f.endsWith(".yml"))) {
   ]);
 }
 
-for (const file of walkRepoFiles(".", { extensions: [".sh"] })) {
+for (const file of listShellScriptPaths()) {
   ciExecFile(BashBin, ["-n", file]);
 }
 

@@ -34,11 +34,13 @@ echo ""
 # Count total tests
 echo "Counting tests..."
 TOTAL_TESTS=0
+file_names=()
 for file in "$SCRIPT_DIR"/e2e/*.bats; do
   count=$(grep -c "^@test" "$file" || true)
   TOTAL_TESTS=$((TOTAL_TESTS + count))
-  basename "$file"
-done | column -t
+  file_names+=("$(basename "$file")")
+done
+printf '%s\n' "${file_names[@]}" | column -t
 echo ""
 echo "Total tests: $TOTAL_TESTS"
 echo ""
