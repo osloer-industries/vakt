@@ -1,8 +1,11 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, basename } from "node:path";
 import type { Command } from "commander";
+import type { AuditExportCommandOptions } from "../lib/schemas";
 import { AGENTS_DIR } from "../lib/config";
 import { AuditStore } from "../lib/audit";
+import { compressViaRtkCli, deduplicateRepeatedLines, isRtkAvailable } from "../lib/rtk";
+import { sanitizeForLog } from "../lib/safe-input";
 import { readSkillMeta, scanSkillHazards } from "../lib/skills";
 
 function parseDuration(s: string): number {
@@ -49,14 +52,34 @@ function printSkillRow(r: SkillRow): void {
   const hazCol = n === 0 ? ansi.green("—") : ansi.red(`${n} ${findingWord}`);
   console.log(`  ${nameCol} ${toolsCol} ${scopedCol} ${hazCol}`);
   for (const h of r.hazards) {
-    console.log(`    ${ansi.dim(`${h.file}:${h.line}`)}  ${ansi.yellow(h.pattern)}`); // NOSONAR — intentional CLI output of local scan results
+    const loc = `${sanitizeForLog(h.file)}:${String(h.line)}`;
+    console.log(`    ${ansi.dim(loc)}  ${ansi.yellow(sanitizeForLog(h.pattern))}`);
   }
 }
 
 function printSkillsSummary(unscoped: number, withHazards: number): void {
-  if (unscoped > 0)    console.log(`  ${ansi.yellow(`⚠ ${unscoped} unscoped skill${unscoped > 1 ? "s" : ""} — add allowed-tools to SKILL.md frontmatter`)}`); // NOSONAR
-  if (withHazards > 0) console.log(`  ${ansi.red(`✗ ${withHazards} skill${withHazards > 1 ? "s" : ""} with static hazard findings — review before syncing`)}`); // NOSONAR
+  if (unscoped > 0) {
+    console.log(`  ${ansi.yellow(`⚠ ${unscoped} unscoped skill${unscoped > 1 ? "s" : ""} — add allowed-tools to SKILL.md frontmatter`)}`);
+  }
+  if (withHazards > 0) {
+    console.log(`  ${ansi.red(`✗ ${withHazards} skill${withHazards > 1 ? "s" : ""} with static hazard findings — review before syncing`)}`);
+  }
   if (unscoped === 0 && withHazards === 0) console.log(`  ${ansi.green("✓ All skills scoped and no static hazards found")}`);
+}
+
+async function compressExportPayload(payload: string): Promise<string> {
+  try {
+    if (await isRtkAvailable()) {
+      return await compressViaRtkCli(payload);
+    }
+    return deduplicateRepeatedLines(payload);
+  } catch {
+    return deduplicateRepeatedLines(payload);
+  }
+}
+
+async function writeCompressedExport(payload: string): Promise<void> {
+  console.log(await compressExportPayload(payload));
 }
 
 function printSkillsTable(rows: SkillRow[]): void {
@@ -131,7 +154,8 @@ export function registerAudit(program: Command): void {
     .description("Export audit log as JSON (pipe to SIEM or OTLP collector)")
     .option("--since <iso-date>", "only events after this date")
     .option("--limit <n>", "max rows", "10000")
-    .action((opts: { since?: string; limit?: string }) => {
+    .option("--compress-rtk", "compress JSON export with RTK when installed")
+    .action(async (opts: AuditExportCommandOptions) => {
       const store = new AuditStore();
       store.init();
       const since = opts.since ? new Date(opts.since).getTime() : 0;
@@ -139,6 +163,11 @@ export function registerAudit(program: Command): void {
         ...(since > 0 ? { since } : {}),
         limit: Number(opts.limit),
       });
-      console.log(JSON.stringify(rows, null, 2));
+      const payload = JSON.stringify(rows, null, 2);
+      if (opts.compressRtk) {
+        await writeCompressedExport(payload);
+        return;
+      }
+      console.log(payload);
     });
 }
