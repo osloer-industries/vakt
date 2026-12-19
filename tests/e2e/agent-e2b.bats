@@ -62,7 +62,7 @@ teardown() {
   if [[ -z "${E2B_API_KEY:-}" ]]; then
     skip "E2B_API_KEY not set — skipping live sandbox test"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   set_test_secret E2B_API_KEY "$E2B_API_KEY"
   vakt config set runtime.e2b.api_key secret:E2B_API_KEY
@@ -76,7 +76,7 @@ teardown() {
   if [[ -z "${E2B_API_KEY:-}" ]]; then
     skip "E2B_API_KEY not set"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider e2b --format id)
@@ -92,7 +92,7 @@ teardown() {
   if [[ -z "${E2B_API_KEY:-}" ]]; then
     skip "E2B_API_KEY not set"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider e2b --format id)
@@ -109,7 +109,7 @@ teardown() {
   if [[ -z "${E2B_API_KEY:-}" ]]; then
     skip "E2B_API_KEY not set"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider e2b --format id)

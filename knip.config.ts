@@ -1,6 +1,7 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
+  "dependency-cruiser": true,
   // entry inferred from package.json bin field (src/index.ts)
   // scripts/*.ts are standalone bun run scripts
   // test files are entry points for bun test

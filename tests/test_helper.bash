@@ -137,6 +137,76 @@ wait_for_file() {
   fi
 }
 
+skip_if_agent_command_not_implemented() {
+  skip "vakt agent command not yet implemented — see issue #62"
+}
+
+skip_unless_coder_agent_e2e() {
+  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
+    skip "CODER_URL / CODER_TOKEN not set"
+  fi
+  skip_if_agent_command_not_implemented
+}
+
+skip_unless_daytona_agent_e2e() {
+  if [[ -z "${DAYTONA_API_URL:-}" ]] || [[ -z "${DAYTONA_API_KEY:-}" ]]; then
+    skip "DAYTONA_API_URL / DAYTONA_API_KEY not set"
+  fi
+  skip_if_agent_command_not_implemented
+}
+
+install_fake_cursor_cli() {
+  local bin_dir="$HOME/bin"
+  mkdir -p "$bin_dir"
+  printf '#!/bin/sh\n' > "$bin_dir/cursor"
+  chmod +x "$bin_dir/cursor"
+  export PATH="$bin_dir:$PATH"
+  mkdir -p "$(dirname "$HOME/.cursor/mcp.json")"
+}
+
+push_skill_upstream_change() {
+  local upstream="$1"
+  local commit_msg="${2:-upstream update}"
+  local upstream_clone
+  upstream_clone="$(mktemp -d)"
+  git -c init.defaultBranch=main clone "$upstream" "$upstream_clone"
+  git -C "$upstream_clone" config user.email "test@test.com"
+  git -C "$upstream_clone" config user.name "Test"
+  echo "upstream change" >> "$upstream_clone/SKILL.md"
+  git -C "$upstream_clone" add SKILL.md
+  git -C "$upstream_clone" commit -m "$commit_msg"
+  git -C "$upstream_clone" push origin main
+  rm -rf "$upstream_clone"
+}
+
+skip_unless_kata_runtime_class() {
+  skip_if_missing kubectl
+  if ! kubectl get runtimeclass kata-qemu >/dev/null 2>&1; then
+    skip "kata-qemu RuntimeClass not found"
+  fi
+}
+
+configure_gvisor_docker_runtime() {
+  vakt config set runtime.gvisor.backend docker
+  vakt config set runtime.gvisor.runtime_class runsc
+}
+
+write_model_router_config() {
+  local rules_json="$1"
+  cat > "$AGENTS_DIR/config.json" << EOF
+{
+  "modelRouter": {
+    "port": 4000,
+    "backends": {
+      "local": { "url": "http://localhost:8000" },
+      "remote": { "url": "https://api.example.com" }
+    },
+    "rules": ${rules_json}
+  }
+}
+EOF
+}
+
 mock_provider_config() {
   local provider="$1"
   local config_dir

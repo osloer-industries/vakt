@@ -71,10 +71,7 @@ teardown() {
 # ── Agent lifecycle (requires Daytona) ───────────────────────────────────────
 
 @test "agent start: creates Daytona workspace and returns session id" {
-  if [[ -z "${DAYTONA_API_URL:-}" ]] || [[ -z "${DAYTONA_API_KEY:-}" ]]; then
-    skip "DAYTONA_API_URL / DAYTONA_API_KEY not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_daytona_agent_e2e
 
   set_test_secret DAYTONA_API_KEY "$DAYTONA_API_KEY"
   vakt config set runtime.daytona.api_url "$DAYTONA_API_URL"
@@ -86,10 +83,7 @@ teardown() {
 }
 
 @test "agent exec: runs command in Daytona workspace" {
-  if [[ -z "${DAYTONA_API_URL:-}" ]] || [[ -z "${DAYTONA_API_KEY:-}" ]]; then
-    skip "DAYTONA_API_URL / DAYTONA_API_KEY not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_daytona_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider daytona --format id)
@@ -102,10 +96,7 @@ teardown() {
 }
 
 @test "agent destroy: Daytona workspace is removed after session ends" {
-  if [[ -z "${DAYTONA_API_URL:-}" ]] || [[ -z "${DAYTONA_API_KEY:-}" ]]; then
-    skip "DAYTONA_API_URL / DAYTONA_API_KEY not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_daytona_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider daytona --format id)

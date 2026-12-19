@@ -72,7 +72,7 @@ teardown() {
 
 @test "agent start: creates microsandbox and returns session id" {
   skip_if_missing msb
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   run vakt agent start --provider microsandbox
   [ "$status" -eq 0 ]
@@ -81,7 +81,7 @@ teardown() {
 
 @test "agent exec: runs command in microsandbox" {
   skip_if_missing msb
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider microsandbox --format id)
@@ -95,7 +95,7 @@ teardown() {
 
 @test "agent destroy: microsandbox is removed after session ends" {
   skip_if_missing msb
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider microsandbox --format id)
@@ -106,7 +106,7 @@ teardown() {
 
 @test "agent: cold start is under 500ms" {
   skip_if_missing msb
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local start end duration
   start=$(date +%s%3N)

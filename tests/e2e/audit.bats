@@ -64,3 +64,9 @@ teardown() {
   # No records after a far-future date
   echo "$output" | python3 -c "import json, sys; data = json.load(sys.stdin); assert data == []"
 }
+
+@test "audit export --compress-rtk succeeds" {
+  run vakt audit export --compress-rtk --limit 10
+  [ "$status" -eq 0 ]
+  [ -n "$output" ]
+}

@@ -21,6 +21,28 @@ const strict: Policy = {
   },
 };
 
+describe("PolicyEngine.checkAgentTool", () => {
+  it("denies tools listed in policy.tools.deny", () => {
+    const p = PolicySchema.parse({
+      version: "1",
+      default: "allow",
+      registryPolicy: "warn-unverified",
+      tools: { deny: ["WebSearch"] },
+    });
+    expect(new PolicyEngine(p).checkAgentTool("WebSearch").result).toBe("deny");
+  });
+
+  it("allows tools listed in policy.tools.allow when default is deny", () => {
+    const p = PolicySchema.parse({
+      version: "1",
+      default: "deny",
+      registryPolicy: "warn-unverified",
+      tools: { allow: ["Read"] },
+    });
+    expect(new PolicyEngine(p).checkAgentTool("Read").result).toBe("allow");
+  });
+});
+
 describe("PolicyEngine.checkTool", () => {
   const engine = new PolicyEngine(strict);
 
