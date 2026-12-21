@@ -72,7 +72,8 @@ to_json_array() {
   for item in "$@"; do
     [[ -z "$item" ]] && continue
     [[ "$first" = false ]] && json+=","
-    json+="\"$(echo "$item" | sed 's/"/\\"/g')\""
+    local escaped="${item//\"/\\\"}"
+    json+="\"${escaped}\""
     first=false
   done
   json+="]"

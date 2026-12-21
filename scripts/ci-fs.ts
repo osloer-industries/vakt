@@ -4,6 +4,7 @@ import { join } from "node:path";
 /** Directories excluded from repo-owned CI scans (vendor/build artifacts). */
 export const CI_SKIP_DIR_NAMES = new Set([
   ".git",
+  ".cache",
   "node_modules",
   "dist",
   "coverage",

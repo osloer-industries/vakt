@@ -7,7 +7,8 @@ MCP_SERVER="${PROJECT_ROOT}/tests/fixtures/mcp/node_modules/@modelcontextprotoco
 export MCP_SERVER
 
 setup_docker_env() {
-  export SANDBOX_HOME="$(mktemp -d)"
+  SANDBOX_HOME="$(mktemp -d)"
+  export SANDBOX_HOME
   export HOME="$SANDBOX_HOME"
   export AGENTS_DIR="$SANDBOX_HOME/.agents"
   export AGENTS_SECRETS_BACKEND="env"
