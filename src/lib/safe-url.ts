@@ -113,15 +113,6 @@ function assertGitHubOrGitLabSlug(slug: string): void {
   }
 }
 
-/** Build an https URL for a path under a configured registry base (trailing slash normalized). */
-export function rebuildHttpsChildUrl(base: string, childPath: string): string {
-  if (!childPath || childPath.includes("..") || childPath.startsWith("/")) {
-    throw new Error("Invalid remote path segment");
-  }
-  const normalizedBase = base.endsWith("/") ? base.slice(0, -1) : base;
-  return parseHttpsOutboundUrl(`${normalizedBase}/${childPath}`).href;
-}
-
 function resolveEnvVarName(spec: string): string {
   const varName = spec.slice("env:".length);
   if (!/^\w+$/.test(varName)) {
