@@ -1,0 +1,12 @@
+{
+  "port": 4000,
+  "backends": {
+    "local": { "url": "http://127.0.0.1:8000" },
+    "mistral": { "url": "https://api.example.com" }
+  },
+  "rules": [
+    { "if": { "promptTokens": { "gt": 8000 } }, "use": "mistral" },
+    { "if": { "hasCode": true }, "use": "mistral" },
+    { "use": "local" }
+  ]
+}

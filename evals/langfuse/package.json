@@ -1,0 +1,26 @@
+{
+  "name": "@vakt/evals-langfuse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import tsx --test test/*.test.ts",
+    "sync-datasets": "tsx sync-datasets.ts"
+  },
+  "dependencies": {
+    "@langfuse/client": "5.3.0",
+    "@langfuse/otel": "5.3.0",
+    "@langfuse/tracing": "5.3.0",
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/sdk-node": "0.303.0"
+  },
+  "devDependencies": {
+    "tsx": "4.21.0",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/core": "2.8.0",
+    "@opentelemetry/exporter-prometheus": "0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.303.0"
+  }
+}

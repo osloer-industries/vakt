@@ -1,0 +1,14 @@
+{
+  "port": 4000,
+  "backends": {
+    "local": { "url": "http://127.0.0.1:8000" },
+    "remote": { "url": "https://api.example.com" }
+  },
+  "rules": [
+    { "if": { "promptTokens": { "gt": 1000 } }, "use": "remote" },
+    { "if": { "toolCount": { "gt": 5 } }, "use": "remote" },
+    { "if": { "hasCode": true }, "use": "remote" },
+    { "if": { "hasMath": true }, "use": "remote" },
+    { "use": "local" }
+  ]
+}
