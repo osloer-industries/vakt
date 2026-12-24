@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { connect, isIP, type Socket } from "node:net";
-import { isLoopbackHost } from "../safe-url";
+import { isLoopbackHost, parseHttpsOutboundUrl } from "../safe-url";
 import { hostAllowedByList } from "./domain";
 
 const HOST_LABEL = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
@@ -86,14 +86,11 @@ async function resolveHostnameToIp(hostname: string): Promise<string> {
   if (isLoopbackHost(address) || isBlockedIpv6Literal(address)) {
     throw new Error("vakt: blocked outbound address");
   }
-  if (isIP(address) === 4) {
-    parseIpv4ConnectPlan(address, 1);
-    return address;
+  if (isIP(address) !== 4) {
+    throw new Error("vakt: allowlist proxy requires ipv4 dns result");
   }
-  if (isIP(address) === 6) {
-    return address;
-  }
-  throw new Error("vakt: invalid dns result");
+  parseIpv4ConnectPlan(address, 1);
+  return address;
 }
 
 /**
@@ -138,6 +135,13 @@ export async function buildOutboundTcpConnectPlan(
   return parseIpv4ConnectPlan(resolved, rawPort);
 }
 
+function ipv4TlsOrigin(plan: OutboundTcpConnectPlan): URL {
+  const origin = `https://${ipv4ConnectHost(plan)}:${String(plan.port)}/`;
+  return parseHttpsOutboundUrl(origin);
+}
+
 export function openOutboundTcpSocket(plan: OutboundTcpConnectPlan): Socket {
-  return connect({ host: ipv4ConnectHost(plan), port: plan.port });
+  const origin = ipv4TlsOrigin(plan);
+  const port = origin.port ? Number(origin.port) : 443;
+  return connect({ host: origin.hostname, port });
 }
