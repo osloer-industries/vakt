@@ -24,7 +24,10 @@ export function usageFromCompletionJson(data: unknown): TokenUsage | undefined {
   const inputTokens = typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : undefined;
   const outputTokens = typeof usage.completion_tokens === "number" ? usage.completion_tokens : undefined;
   if (inputTokens === undefined && outputTokens === undefined) return undefined;
-  return { inputTokens, outputTokens };
+  const tokenUsage: TokenUsage = {};
+  if (inputTokens !== undefined) tokenUsage.inputTokens = inputTokens;
+  if (outputTokens !== undefined) tokenUsage.outputTokens = outputTokens;
+  return tokenUsage;
 }
 
 function usageFromSseDataLine(line: string): TokenUsage | undefined {

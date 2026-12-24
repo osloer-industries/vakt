@@ -59,8 +59,9 @@ describe("buildRouteSpanAttributes", () => {
       backend: "mistral",
     });
     const keys = Object.keys(attrs).toSorted();
+    const allowlist: readonly string[] = ROUTE_SPAN_ATTRIBUTE_ALLOWLIST;
     for (const key of keys) {
-      expect([...ROUTE_SPAN_ATTRIBUTE_ALLOWLIST]).toContain(key);
+      expect(allowlist).toContain(key);
     }
     expect(attrs["gen_ai.usage.input_tokens"]).toBeUndefined();
   });

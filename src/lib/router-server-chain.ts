@@ -141,9 +141,9 @@ async function handleBackendSuccess(opts: BackendSuccessOpts): Promise<Response>
         model: ctx.model,
         signals: ctx.signals,
         result: ctx.result,
-        fallbackFrom,
-        usage,
-        pricing: backend.pricing,
+        ...(fallbackFrom === undefined ? {} : { fallbackFrom }),
+        ...(usage === undefined ? {} : { usage }),
+        ...(backend.pricing === undefined ? {} : { pricing: backend.pricing }),
       });
     });
     return new Response(clientStream, { status: response.status, headers: responseHeaders });
@@ -163,9 +163,9 @@ async function handleBackendSuccess(opts: BackendSuccessOpts): Promise<Response>
     model: ctx.model,
     signals: ctx.signals,
     result: ctx.result,
-    fallbackFrom,
-    usage,
-    pricing: backend.pricing,
+    ...(fallbackFrom === undefined ? {} : { fallbackFrom }),
+    ...(usage === undefined ? {} : { usage }),
+    ...(backend.pricing === undefined ? {} : { pricing: backend.pricing }),
   });
   return new Response(text, { status: response.status, headers: responseHeaders });
 }
@@ -207,7 +207,7 @@ async function invokeConfiguredBackend(
     );
 
     if (!response.ok && isRetryableBackendError(response.status) && hasMore) {
-      return walkBackendChain(ctx, resolvedBackends_placeholder, nextChainState(state, backendName, `HTTP ${response.status}`));
+      return walkBackendChain(ctx, resolvedBackends, nextChainState(state, backendName, `HTTP ${response.status}`));
     }
 
     if (!response.ok) {
@@ -236,28 +236,29 @@ async function invokeConfiguredBackend(
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (hasMore) {
-      return walkBackendChain(ctx, resolvedBackends_placeholder, nextChainState(state, backendName, message));
+      return walkBackendChain(ctx, resolvedBackends, nextChainState(state, backendName, message));
     }
     return { response: null, lastError: message };
   }
 }
-
-let resolvedBackends_placeholder: Record<string, ResolvedModelRouterBackend> = {};
 
 export async function walkBackendChain(
   ctx: ChainContext,
   resolvedBackends: Record<string, ResolvedModelRouterBackend>,
   state: ChainState,
 ): Promise<ChainWalkResult> {
-  resolvedBackends_placeholder = resolvedBackends;
-
   if (state.index >= state.chain.length) {
     return { response: null, lastError: state.lastError };
   }
 
   const backendName = state.chain[state.index];
   if (backendName === undefined) {
-    return walkBackendChain(ctx, resolvedBackends, { ...state, index: state.index + 1 });
+    return walkBackendChain(ctx, resolvedBackends, {
+      chain: state.chain,
+      index: state.index + 1,
+      tried: state.tried,
+      lastError: state.lastError,
+    });
   }
 
   const backend = resolvedBackends[backendName];
@@ -269,7 +270,7 @@ export async function walkBackendChain(
     );
   }
 
-  return invokeConfiguredBackend(ctx, backend, backendName, state);
+  return invokeConfiguredBackend(ctx, resolvedBackends, backend, backendName, state);
 }
 
 export function recordRoutingRejection(
