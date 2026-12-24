@@ -53,6 +53,7 @@ sandbox_conf_exec() {
   local host_json
   host_json="$(conformance_inspect_host_config "$container_id")"
   conformance_assert_hostconfig_contract "$host_json" ""
+  conformance_assert_config_user_non_root "$container_id"
 }
 
 @test "SC-HOST-04: non-root uid inside container" {

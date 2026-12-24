@@ -8,6 +8,7 @@ import { bunFetch, DOCKER_ENGINE_API } from "../bun-fetch";
 import { parseDockerContainerList, parseDockerExecExit, parseDockerIdBody } from "../docker-json";
 import {
   buildDockerSandboxHostConfig,
+  resolveDockerContainerUser,
   resolveDockerHardening,
   type DockerHardeningResolved,
 } from "./docker-hardening";
@@ -113,12 +114,14 @@ export class DockerSandboxProvider implements SandboxProvider {
         : { nanoCpus: Math.round(Number.parseFloat(cpusSpec) * 1e9) }),
     });
 
+    const containerUser = resolveDockerContainerUser(this.hardening);
     const body: Record<string, unknown> = {
       Image:     image,
       Cmd:       ["/bin/sh"],
       OpenStdin: true,
       Labels:    labels,
       HostConfig: hostConfig,
+      ...(containerUser === undefined ? {} : { User: containerUser }),
     };
     if (opts.name) body["Name"] = opts.name;
 
@@ -222,4 +225,8 @@ function parseMem(mem: string): number {
 }
 
 // Re-export for unit tests and provider wiring.
-export { buildDockerSandboxHostConfig, resolveDockerHardening } from "./docker-hardening";
+export {
+  buildDockerSandboxHostConfig,
+  resolveDockerContainerUser,
+  resolveDockerHardening,
+} from "./docker-hardening";

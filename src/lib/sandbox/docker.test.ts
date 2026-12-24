@@ -111,10 +111,10 @@ describe("DockerSandboxProvider", () => {
     await provider.create({ repo: "/tmp/repo", workspaceMount: "ro" });
 
     const hostConfig = expectDefined(hostConfigFromCreateBody(createBody), "HostConfig");
+    expect(isRecord(createBody) ? createBody.User : undefined).toBe("1000:1000");
     expect(hostConfig.CapDrop).toEqual(["ALL"]);
     expect(hostConfig.SecurityOpt).toEqual(["no-new-privileges:true"]);
     expect(hostConfig.ReadonlyRootfs).toBe(true);
-    expect(hostConfig.User).toBe("1000:1000");
     expect(hostConfig.PidsLimit).toBe(256);
     expect(hostConfig.Binds).toEqual(["/tmp/repo:/workspace:ro"]);
   });

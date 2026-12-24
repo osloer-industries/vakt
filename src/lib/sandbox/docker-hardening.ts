@@ -90,12 +90,19 @@ export function buildDockerSandboxHostConfig(
     hostConfig.Tmpfs = tmpfs;
   }
 
-  if (hardening.runAsNonRoot) {
-    hostConfig.User = hardening.user;
-  }
   if (hardening.pidsLimit > 0) {
     hostConfig.PidsLimit = hardening.pidsLimit;
   }
 
   return hostConfig;
+}
+
+/** Docker Engine sets `User` on the container config, not `HostConfig`. */
+export function resolveDockerContainerUser(
+  hardening: DockerHardeningResolved,
+): string | undefined {
+  if (!hardening.runAsNonRoot) {
+    return undefined;
+  }
+  return hardening.user;
 }

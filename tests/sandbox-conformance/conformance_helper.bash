@@ -13,6 +13,18 @@ conformance_inspect_host_config() {
     "$container_id"
 }
 
+# SC-HOST-04 — container `Config.User` (Docker sets User on Config, not HostConfig)
+# @param container_id
+conformance_assert_config_user_non_root() {
+  local container_id="$1"
+  local uid
+  uid="$(docker_with_timeout inspect --format '{{.Config.User}}' "$container_id")"
+  if [[ -z "$uid" || "$uid" == "0" || "$uid" == "0:0" || "$uid" == "root" ]]; then
+    echo "SC-HOST-04: expected non-root Config.User (got '$uid')" >&2
+    return 1
+  fi
+}
+
 # SC-HOST-01 .. SC-HOST-07 — HostConfig boundary flags (Docker inspect; reusable field names).
 # @param host_config_json  output of conformance_inspect_host_config
 # @param workspace_suffix  expected bind suffix: "rw" or "ro" (empty skips SC-HOST-07)
@@ -33,12 +45,6 @@ conformance_assert_hostconfig_contract() {
   echo "$host_json" | jq -e '.Tmpfs["/tmp"] != null and .Tmpfs["/tmp"] != ""' > /dev/null \
     || { echo "SC-HOST-03: expected tmpfs /tmp" >&2; return 1; }
 
-  local uid
-  uid="$(echo "$host_json" | jq -r '.User // empty')"
-  if [[ -z "$uid" || "$uid" == "0" || "$uid" == "0:0" || "$uid" == "root" ]]; then
-    echo "SC-HOST-04: expected non-root User in HostConfig (got '$uid')" >&2
-    return 1
-  fi
 
   echo "$host_json" | jq -e '(.PidsLimit // 0) > 0' > /dev/null \
     || { echo "SC-HOST-05: expected PidsLimit > 0" >&2; return 1; }
