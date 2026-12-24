@@ -11,6 +11,7 @@ const config: KnipConfig = {
     "evals/run.ts",
     "evals/gate.ts",
     "evals/**/*.test.ts",
+    "evals/langfuse/test/*.test.ts",
   ],
   project: ["src/**/*.ts", "scripts/**/*.ts", "evals/**/*.ts"],
   ignore: ["evals/langfuse/**"],
