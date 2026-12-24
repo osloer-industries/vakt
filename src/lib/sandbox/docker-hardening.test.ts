@@ -1,6 +1,7 @@
 import { describe, it, expect } from "bun:test";
 import {
   buildDockerSandboxHostConfig,
+  resolveDockerContainerUser,
   resolveDockerHardening,
   DOCKER_SANDBOX_TMPFS_TMP,
   DOCKER_SANDBOX_TMPFS_WORKSPACE,
@@ -58,8 +59,8 @@ describe("buildDockerSandboxHostConfig", () => {
       "/tmp": DOCKER_SANDBOX_TMPFS_TMP,
       "/workspace": DOCKER_SANDBOX_TMPFS_WORKSPACE,
     });
-    expect(hc.User).toBe("1000:1000");
     expect(hc.PidsLimit).toBe(256);
+    expect(resolveDockerContainerUser(hardened)).toBe("1000:1000");
     expect(hc.SeccompProfile).toEqual({ Name: "default" });
   });
 
@@ -105,8 +106,8 @@ describe("buildDockerSandboxHostConfig", () => {
 
     expect(hc.CapDrop).toBeUndefined();
     expect(hc.ReadonlyRootfs).toBeUndefined();
-    expect(hc.User).toBeUndefined();
     expect(hc.PidsLimit).toBeUndefined();
+    expect(resolveDockerContainerUser(relaxed)).toBeUndefined();
     expect(hc.SeccompProfile).toBeUndefined();
     expect(hc.SecurityOpt).toEqual(["seccomp=unconfined"]);
   });

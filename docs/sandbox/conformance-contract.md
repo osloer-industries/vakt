@@ -32,7 +32,7 @@ inspect boundary).
 | SC-HOST-01 | `CapDrop: ["ALL"]` |
 | SC-HOST-02 | `SecurityOpt` includes `no-new-privileges:true` |
 | SC-HOST-03 | `ReadonlyRootfs: true`, `Tmpfs["/tmp"]` set |
-| SC-HOST-04 | `User` set; exec `id -u` |
+| SC-HOST-04 | `Config.User` set; exec `id -u` |
 | SC-HOST-05 | `PidsLimit` > 0 |
 | SC-HOST-06 | `SeccompProfile.Name: "default"` |
 | SC-HOST-07 | `Binds` suffix `:ro` or `:rw` |
