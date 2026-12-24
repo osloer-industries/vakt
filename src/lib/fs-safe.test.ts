@@ -1,5 +1,5 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readUtf8FileOrSkip, readdirOrEmpty } from "./fs-safe";
 import { createTestTempDir, removeTestTempDir } from "./test-temp";

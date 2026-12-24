@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isRecord } from "./type-guards";
 import {
   canonicalizeToolsList,
   extractToolsFromListResult,
@@ -50,7 +51,8 @@ describe("hashToolsList", () => {
 describe("mcp tools list helpers", () => {
   test("sortJsonValue sorts object keys lexicographically", () => {
     const out = sortJsonValue({ z: 1, a: 2 });
-    expect(Object.keys(out as Record<string, unknown>)).toEqual(["a", "z"]);
+    expect(isRecord(out)).toBe(true);
+    if (isRecord(out)) expect(Object.keys(out)).toEqual(["a", "z"]);
   });
 
   test("parseMcpToolRecord accepts input_schema alias", () => {
