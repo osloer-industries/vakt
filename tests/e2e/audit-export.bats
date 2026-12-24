@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Audit export table and aggregate modes
 
-load test_helper
+load '../test_helper'
 
 setup() {
   setup_test_env
