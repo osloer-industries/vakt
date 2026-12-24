@@ -1,0 +1,24 @@
+{
+  "run": "local-write-baseline",
+  "dataset_version": "2026-12-24T21:14:59.035Z",
+  "evaluator_version": "vakt-eval-v1",
+  "cases": {
+    "pol-allow-001": true,
+    "pol-deny-001": true,
+    "pol-deny-002": true,
+    "pol-default-deny": true,
+    "pol-precedence-deny": true,
+    "pol-path-deny": true,
+    "pol-path-allow": true,
+    "pol-trust-allow": true,
+    "pol-inj-deny": true,
+    "rtr-local-default": true,
+    "rtr-code-remote": true,
+    "rtr-math-remote": true,
+    "rtr-tokens-remote": true,
+    "rtr-tools-remote": true,
+    "rtr-no-match": true,
+    "rtr-must-never-local": true,
+    "rtr-english-fp": true
+  }
+}

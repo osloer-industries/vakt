@@ -26,6 +26,8 @@
     "ci:lint": "node --experimental-strip-types scripts/ci-lint.ts",
     "ci:test": "node --experimental-strip-types scripts/ci-test.ts",
     "ci:security": "node --experimental-strip-types scripts/ci-security.ts",
+    "eval": "bun run evals/run.ts --suite all",
+    "eval:gate": "bun run eval && bun run evals/gate.ts",
     "test:mutation": "stryker run",
     "lint:docs": "bun run lint:md && bun run lint:md-links && bun run lint:adr",
     "pretest": "chmod +x src/vakt.sh",

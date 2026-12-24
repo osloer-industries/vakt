@@ -1,0 +1,24 @@
+{
+  "version": "1",
+  "default": "deny",
+  "registryPolicy": "warn-unverified",
+  "servers": {
+    "github": {
+      "tools": {
+        "allow": ["list_repos", "get_file", "create_issue"],
+        "deny": ["delete_repo"]
+      }
+    },
+    "*": {
+      "tools": {
+        "deny": ["*exec*", "*shell*", "*eval*", "*run*"]
+      }
+    },
+    "fs": {
+      "paths": {
+        "allow": ["/var/tmp/vakt-eval-safe"],
+        "deny": ["/etc"]
+      }
+    }
+  }
+}
