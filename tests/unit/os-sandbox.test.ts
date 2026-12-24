@@ -11,7 +11,7 @@ import { AuditStore } from "../../src/lib/audit";
 import { resolveOsSandboxBinaries } from "../../src/lib/os-sandbox/deps";
 import { loadAgentConfig } from "../../src/lib/config";
 import { startAllowlistNetworkProxy } from "../../src/lib/os-sandbox/network-proxy";
-import { approvedOutboundEndpoint } from "../../src/lib/os-sandbox/outbound-tcp";
+import { buildOutboundTcpConnectPlan } from "../../src/lib/os-sandbox/outbound-tcp";
 import { connect } from "node:net";
 
 describe("os-sandbox domain allowlist", () => {
@@ -96,19 +96,26 @@ describe("macOS seatbelt profile generation", () => {
   });
 });
 
-describe("approved outbound TCP endpoint", () => {
-  test("rejects private IP literals even when allowlisted", () => {
-    expect(() =>
-      approvedOutboundEndpoint("10.0.0.1", 443, ["10.0.0.1"], []),
-    ).toThrow();
+describe("approved outbound TCP plan", () => {
+  test("rejects private IP literals even when allowlisted", async () => {
+    await expect(
+      buildOutboundTcpConnectPlan("10.0.0.1", 443, ["10.0.0.1"], []),
+    ).rejects.toThrow();
   });
 
-  test("normalizes allowed hostname for egress", () => {
-    const endpoint = approvedOutboundEndpoint("API.GitHub.com", 443, ["*.github.com"], []);
-    expect(endpoint.host).toBe("api.github.com");
-    expect(endpoint.port).toBe(443);
+  test("builds ipv4 connect plan for allowed hostname", async () => {
+    const plan = await buildOutboundTcpConnectPlan("API.GitHub.com", 443, ["*.github.com"], []);
+    expect(plan.kind).toBe("ipv4");
+    if (plan.kind === "ipv4") {
+      expect(plan.port).toBe(443);
+      expect(isPrivateIpv4Plan(plan)).toBe(false);
+    }
   });
 });
+
+function isPrivateIpv4Plan(plan: { a: number; b: number }): boolean {
+  return plan.a === 10 || plan.a === 127 || (plan.a === 192 && plan.b === 168);
+}
 
 describe("network allowlist proxy", () => {
   test("denies CONNECT to hosts outside allowlist", async () => {

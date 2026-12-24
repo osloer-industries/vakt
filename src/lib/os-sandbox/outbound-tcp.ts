@@ -1,24 +1,28 @@
+import { lookup } from "node:dns/promises";
 import { connect, isIP, type Socket } from "node:net";
 import { isLoopbackHost } from "../safe-url";
 import { hostAllowedByList } from "./domain";
 
 const HOST_LABEL = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
-function isBlockedIpv4(ip: string): boolean {
-  const parts = ip.split(".").map((part) => Number(part));
-  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0 || n > 255)) {
-    return true;
+function octet(n: string): number {
+  const value = Number(n);
+  if (!Number.isInteger(value) || value < 0 || value > 255) {
+    throw new Error("vakt: invalid ipv4 octet");
   }
-  const [a, b] = parts;
-  if (a === 10 || a === 127) return true;
-  if (a === 0) return true;
+  return value;
+}
+
+function isBlockedIpv4(a: number, b: number, _c: number, _d: number): boolean {
+  if (a === 10 || a === 127 || a === 0) return true;
   if (a === 169 && b === 254) return true;
-  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   return false;
 }
 
-function isBlockedIpv6(ip: string): boolean {
+function isBlockedIpv6Literal(ip: string): boolean {
   const lower = ip.toLowerCase();
   if (lower === "::1") return true;
   if (lower.startsWith("fe80:")) return true;
@@ -26,14 +30,13 @@ function isBlockedIpv6(ip: string): boolean {
   return false;
 }
 
-function isBlockedIpLiteral(ip: string): boolean {
-  if (!isIP(ip)) return false;
-  return isIP(ip) === 4 ? isBlockedIpv4(ip) : isBlockedIpv6(ip);
-}
-
 function assertHostnameShape(host: string): void {
   if (isIP(host)) {
-    if (isBlockedIpLiteral(host)) {
+    if (isIP(host) === 4) {
+      parseIpv4ConnectPlan(host, 1);
+      return;
+    }
+    if (isBlockedIpv6Literal(host)) {
       throw new Error("vakt: blocked outbound IP");
     }
     return;
@@ -49,18 +52,55 @@ function assertHostnameShape(host: string): void {
   }
 }
 
-export type ApprovedOutboundEndpoint = { host: string; port: number };
+export type OutboundTcpConnectPlan =
+  | { kind: "ipv4"; a: number; b: number; c: number; d: number; port: number }
+  | { kind: "ipv6"; address: string; port: number };
+
+function ipv4ConnectHost(plan: Extract<OutboundTcpConnectPlan, { kind: "ipv4" }>): string {
+  return `${String(plan.a)}.${String(plan.b)}.${String(plan.c)}.${String(plan.d)}`;
+}
+
+function parseIpv4ConnectPlan(ip: string, port: number): Extract<OutboundTcpConnectPlan, { kind: "ipv4" }> {
+  const m = IPV4_RE.exec(ip);
+  if (!m) {
+    throw new Error("vakt: invalid ipv4");
+  }
+  const a = octet(m[1] ?? "");
+  const b = octet(m[2] ?? "");
+  const c = octet(m[3] ?? "");
+  const d = octet(m[4] ?? "");
+  if (isBlockedIpv4(a, b, c, d)) {
+    throw new Error("vakt: blocked outbound IP");
+  }
+  return { kind: "ipv4", a, b, c, d, port };
+}
+
+async function resolveHostnameToIp(hostname: string): Promise<string> {
+  const result = await lookup(hostname, { verbatim: true, family: 4 });
+  const address = result.address;
+  if (isLoopbackHost(address) || isBlockedIpv6Literal(address)) {
+    throw new Error("vakt: blocked outbound address");
+  }
+  if (isIP(address) === 4) {
+    parseIpv4ConnectPlan(address, 1);
+    return address;
+  }
+  if (isIP(address) === 6) {
+    return address;
+  }
+  throw new Error("vakt: invalid dns result");
+}
 
 /**
- * Validate proxy egress against policy and hostname shape. Returns a normalized
- * endpoint that is safe to pass to `node:net.connect` (no user-controlled raw string).
+ * Build a TCP connect plan from proxy egress input. Policy, hostname shape, and
+ * DNS resolution run before any socket is opened.
  */
-export function approvedOutboundEndpoint(
+export async function buildOutboundTcpConnectPlan(
   rawHost: string,
   rawPort: number,
   allow: readonly string[],
   deny: readonly string[],
-): ApprovedOutboundEndpoint {
+): Promise<OutboundTcpConnectPlan> {
   const host = rawHost.trim().toLowerCase();
   if (isLoopbackHost(host)) {
     throw new Error("vakt: loopback egress blocked");
@@ -73,19 +113,38 @@ export function approvedOutboundEndpoint(
   if (!Number.isInteger(rawPort) || rawPort < 1 || rawPort > 65535) {
     throw new Error("vakt: invalid port");
   }
+
   const authority = isIP(host) ? `[${host}]` : host;
   const parsed = new URL(`http://${authority}:${String(rawPort)}/`);
-  const endpointHost = parsed.hostname;
-  const endpointPort = Number(parsed.port);
-  assertHostnameShape(endpointHost);
-  if (isBlockedIpLiteral(endpointHost) || isLoopbackHost(endpointHost)) {
-    throw new Error("vakt: blocked outbound address");
+  const normalizedHost = parsed.hostname;
+  assertHostnameShape(normalizedHost);
+
+  if (isIP(normalizedHost) === 4) {
+    return parseIpv4ConnectPlan(normalizedHost, rawPort);
   }
-  return { host: endpointHost, port: endpointPort };
+  if (isIP(normalizedHost) === 6) {
+    if (isBlockedIpv6Literal(normalizedHost)) {
+      throw new Error("vakt: blocked outbound IP");
+    }
+    return { kind: "ipv6", address: normalizedHost, port: rawPort };
+  }
+
+  const resolved = await resolveHostnameToIp(normalizedHost);
+  if (isIP(resolved) === 4) {
+    return parseIpv4ConnectPlan(resolved, rawPort);
+  }
+  return { kind: "ipv6", address: resolved, port: rawPort };
 }
 
-export function connectApprovedOutbound(
-  endpoint: ApprovedOutboundEndpoint,
-): Socket {
-  return connect({ host: endpoint.host, port: endpoint.port });
+export function openOutboundTcpSocket(plan: OutboundTcpConnectPlan): Socket {
+  switch (plan.kind) {
+    case "ipv4":
+      return connect({ host: ipv4ConnectHost(plan), port: plan.port });
+    case "ipv6":
+      return connect({ host: plan.address, port: plan.port });
+    default: {
+      const exhaustive: never = plan;
+      throw new Error(`vakt: unknown tcp plan ${String(exhaustive)}`);
+    }
+  }
 }
