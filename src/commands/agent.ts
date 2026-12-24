@@ -10,13 +10,7 @@ type AgentConfig = Awaited<ReturnType<typeof loadAgentConfig>>;
 function getProvider(name: string, config: AgentConfig): SandboxProvider {
   if (name === "docker") {
     const d = config.runtime?.docker;
-    return new DockerSandboxProvider({
-      ...(d?.socket === undefined ? {} : { socket: d.socket }),
-      ...(d?.image === undefined ? {} : { image: d.image }),
-      ...(d?.memory === undefined ? {} : { memory: d.memory }),
-      ...(d?.cpus === undefined ? {} : { cpus: d.cpus }),
-      ...(d?.network === undefined ? {} : { network: d.network }),
-    });
+    return new DockerSandboxProvider(d);
   }
   throw new Error(`Unknown sandbox provider: ${name}. Supported: docker`);
 }

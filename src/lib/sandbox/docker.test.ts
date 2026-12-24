@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll } from "bun:test";
 import type { SandboxHandle } from "../sandbox";
-import { expectAt } from "../test-assert";
+import { expectAt, expectDefined } from "../test-assert";
 
 const mockResponses: Array<{ ok: boolean; body: unknown; status?: number }> = [];
 
@@ -21,6 +21,22 @@ function dequeueMockResponse(): Response {
 }
 
 type TestFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseFetchJsonBody(body: RequestInit["body"]): unknown {
+  if (typeof body !== "string") return undefined;
+  return JSON.parse(body);
+}
+
+function hostConfigFromCreateBody(body: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(body) || !("HostConfig" in body)) return undefined;
+  const hc = body.HostConfig;
+  if (!isRecord(hc)) return undefined;
+  return hc;
+}
 
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === "string") {
@@ -66,6 +82,41 @@ describe("DockerSandboxProvider", () => {
 
     expect(handle.id).toBe("c0ffeeabc1234");
     expect(handle.provider).toBe("docker");
+  });
+
+  it("create: sends hardened HostConfig on /containers/create", async () => {
+    let createBody: unknown;
+    const createMockFetch: TestFetch = (input, init) => {
+      const url = requestUrl(input);
+      if (url.includes("/images/create")) {
+        return Promise.resolve(new Response("", { status: 200 }));
+      }
+      if (url.includes("/containers/create") && init?.method === "POST") {
+        createBody = parseFetchJsonBody(init.body);
+        return Promise.resolve(new Response(JSON.stringify({ Id: "c0ffeeabc1234" }), { status: 201 }));
+      }
+      if (url.includes("/start")) {
+        return Promise.resolve(new Response("{}", { status: 204 }));
+      }
+      if (url.includes("/exec/") && url.includes("/start")) {
+        return Promise.resolve(new Response(new ArrayBuffer(0), { status: 200 }));
+      }
+      if (url.includes("/exec/") && url.includes("/json")) {
+        return Promise.resolve(new Response(JSON.stringify({ ExitCode: 0 }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ Id: "c0ffee567890a" }), { status: 201 }));
+    };
+    globalThis.fetch = asFetch(createMockFetch);
+
+    await provider.create({ repo: "/tmp/repo", workspaceMount: "ro" });
+
+    const hostConfig = expectDefined(hostConfigFromCreateBody(createBody), "HostConfig");
+    expect(hostConfig.CapDrop).toEqual(["ALL"]);
+    expect(hostConfig.SecurityOpt).toEqual(["no-new-privileges:true"]);
+    expect(hostConfig.ReadonlyRootfs).toBe(true);
+    expect(hostConfig.User).toBe("1000:1000");
+    expect(hostConfig.PidsLimit).toBe(256);
+    expect(hostConfig.Binds).toEqual(["/tmp/repo:/workspace:ro"]);
   });
 
   it("exec: creates exec instance and returns stdout", async () => {
