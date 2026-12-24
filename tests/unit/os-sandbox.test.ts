@@ -11,6 +11,7 @@ import { AuditStore } from "../../src/lib/audit";
 import { resolveOsSandboxBinaries } from "../../src/lib/os-sandbox/deps";
 import { loadAgentConfig } from "../../src/lib/config";
 import { startAllowlistNetworkProxy } from "../../src/lib/os-sandbox/network-proxy";
+import { approvedOutboundEndpoint } from "../../src/lib/os-sandbox/outbound-tcp";
 import { connect } from "node:net";
 
 describe("os-sandbox domain allowlist", () => {
@@ -92,6 +93,20 @@ describe("macOS seatbelt profile generation", () => {
     expect(profile).toContain("(deny network-outbound)");
     expect(profile).toContain("localhost:8080");
     rmSync(ws, { recursive: true, force: true });
+  });
+});
+
+describe("approved outbound TCP endpoint", () => {
+  test("rejects private IP literals even when allowlisted", () => {
+    expect(() =>
+      approvedOutboundEndpoint("10.0.0.1", 443, ["10.0.0.1"], []),
+    ).toThrow();
+  });
+
+  test("normalizes allowed hostname for egress", () => {
+    const endpoint = approvedOutboundEndpoint("API.GitHub.com", 443, ["*.github.com"], []);
+    expect(endpoint.host).toBe("api.github.com");
+    expect(endpoint.port).toBe(443);
   });
 });
 

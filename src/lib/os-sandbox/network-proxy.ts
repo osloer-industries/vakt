@@ -1,6 +1,6 @@
-import { connect as netConnect, createServer, type Socket } from "node:net";
+import { createServer, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
-import { hostAllowedByList } from "./domain";
+import { approvedOutboundEndpoint, connectApprovedOutbound } from "./outbound-tcp";
 
 export type NetworkDenyCallback = (detail: {
   host: string;
@@ -89,18 +89,20 @@ export function startAllowlistNetworkProxy(opts: {
           return;
         }
 
-        const verdict = hostAllowedByList(target.host, opts.allow, opts.deny);
-        if (!verdict.allowed) {
+        let endpoint;
+        try {
+          endpoint = approvedOutboundEndpoint(target.host, target.port, opts.allow, opts.deny);
+        } catch {
           deny(client, opts.onDeny, {
             host: target.host,
             port: target.port,
             method: connect ? "CONNECT" : "HTTP",
-            ...(verdict.matchedRule === undefined ? {} : { rule: verdict.matchedRule }),
+            rule: "network.default-deny",
           });
           return;
         }
 
-        const remote = netConnect({ host: target.host, port: target.port });
+        const remote = connectApprovedOutbound(endpoint);
         remote.on("connect", () => {
           if (connect) {
             client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
