@@ -168,6 +168,8 @@ export const AgentConfigSchema = z.object({
   otel: z.object({
     endpoint: z.string().optional(),
     enabled:  z.boolean().default(true),
+    protocol: z.enum(["grpc", "http/protobuf"]).default("grpc"),
+    headers:  z.record(z.string(), z.string()).optional(),
   }).optional(),
   runtime: z.object({
     default: RuntimeBackendSchema.default("local"),
@@ -229,6 +231,12 @@ export const AgentConfigSchema = z.object({
         url: z.string(),
         apiKey: z.string().optional(),
         maxCtx: z.number().optional(),
+        model: z.string().optional(),
+        pricing: z.object({
+          inputPerMTok:  z.number(),
+          outputPerMTok: z.number(),
+          currency:      z.enum(["USD", "EUR"]),
+        }).optional(),
       }),
     ).optional(),
     rules: z.array(z.object({
@@ -527,7 +535,13 @@ export const RoutingEventRowSchema = z.object({
   has_math: z.number(),
   matched_rule: z.number().nullable(),
   latency_ms: z.number().nullable(),
+  input_tokens:  z.number().nullable().optional().default(null),
+  output_tokens: z.number().nullable().optional().default(null),
+  fallback_from: z.string().nullable().optional().default(null),
+  rejected_reason: z.string().nullable().optional().default(null),
 });
+
+export type OtelConfig = NonNullable<z.infer<typeof AgentConfigSchema>["otel"]>;
 
 export type ToolCallRow = z.infer<typeof ToolCallRowSchema>;
 export type SyncEventRow = z.infer<typeof SyncEventRowSchema>;

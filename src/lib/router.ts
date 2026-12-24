@@ -8,11 +8,11 @@ export interface RoutingSignals {
   hasMath: boolean;
 }
 
-export interface RoutingResult {
+export type RoutingResult = {
   backend: string | null;
   signals: RoutingSignals;
   matchedRule?: number;
-}
+};
 
 export function estimateTokens(messages: unknown[]): number {
   if (messages.length === 0) return 0;
