@@ -5,9 +5,8 @@
 import { join } from "node:path";
 import { readSkillMeta } from "./skills";
 import { scanTextSecurity, isBroadAllowedTool } from "./text-security";
-import type { AgentConfig, McpConfig, Policy } from "./schemas";
+import type { AgentConfig, McpConfig, McpToolsPinsFile, Policy } from "./schemas";
 import { isStdioServer } from "./stdio-server";
-import type { McpToolsPinsFile } from "./schemas";
 import type { McpToolDefinition } from "./mcp-tools-list";
 import { hashToolsList, toolsListDriftDetail } from "./mcp-tools-list";
 import { getServerPin, mcpToolFromPinSnapshot } from "./mcp-tools-pins";

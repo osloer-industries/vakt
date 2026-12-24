@@ -9,6 +9,7 @@ import {
   securityHasErrors,
 } from "./doctor-security";
 import type { SecurityFinding } from "./security-scan";
+import { withEmptyPathAndNoSnykToken } from "./test-env";
 import { createTestTempDir, removeTestTempDir } from "./test-temp";
 import type { AgentConfig, McpToolsPinsFile, Policy } from "./schemas";
 
@@ -84,20 +85,10 @@ describe("gatherDoctorSecurityFindings", () => {
 
 describe("runDoctorSnykScan", () => {
   test("adds warning when scan cannot run", () => {
-    const pathKey = process.platform === "win32" ? "Path" : "PATH";
-    const savedPath = process.env[pathKey];
-    const savedToken = process.env["SNYK_TOKEN"];
-    process.env[pathKey] = "";
-    delete process.env["SNYK_TOKEN"];
-    try {
+    withEmptyPathAndNoSnykToken(() => {
       const result = runDoctorSnykScan();
       expect(result.warnings.length).toBeGreaterThan(0);
       expect(result.strict).toBe(false);
-    } finally {
-      if (savedPath === undefined) delete process.env[pathKey];
-      else process.env[pathKey] = savedPath;
-      if (savedToken === undefined) delete process.env["SNYK_TOKEN"];
-      else process.env["SNYK_TOKEN"] = savedToken;
-    }
+    });
   });
 });
