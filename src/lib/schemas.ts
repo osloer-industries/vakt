@@ -146,6 +146,7 @@ export const RUNTIME_BACKENDS = [
   "local",
   "e2b",
   "docker",
+  "os-sandbox",
   "coder",
   "daytona",
   "fly",
@@ -215,6 +216,12 @@ export const AgentConfigSchema = z.object({
       rootfs: z.string().optional(),
       cpus: z.number().optional(),
       mem_mb: z.number().optional(),
+    }).optional(),
+    osSandbox: z.object({
+      /** Absolute path to bubblewrap (default: resolve `bwrap` from trusted PATH). */
+      bwrap: z.string().optional(),
+      /** macOS sandbox-exec binary (default: /usr/bin/sandbox-exec). */
+      sandboxExec: z.string().default("/usr/bin/sandbox-exec"),
     }).optional(),
   }).optional(),
   remote: RemoteConfigSchema.optional(),
@@ -398,6 +405,24 @@ export const ToolPermissionSchema = z
 
 export type ToolPermission = { tool: string; specifier?: string };
 
+const SandboxFsRulesSchema = z.object({
+  allow: z.array(z.string()).optional(),
+  deny: z.array(z.string()).optional(),
+});
+
+const SandboxNetworkRulesSchema = z.object({
+  allow: z.array(z.string()).optional(),
+  deny: z.array(z.string()).optional(),
+});
+
+export const SandboxRulesSchema = z.object({
+  read: SandboxFsRulesSchema.optional(),
+  write: SandboxFsRulesSchema.optional(),
+  network: SandboxNetworkRulesSchema.optional(),
+});
+
+export type SandboxRules = z.infer<typeof SandboxRulesSchema>;
+
 export const PolicyServerRulesSchema = z.object({
   tools: z.object({
     allow: z.array(z.string()).optional(),
@@ -407,11 +432,15 @@ export const PolicyServerRulesSchema = z.object({
     allow: z.array(z.string()).optional(),
     deny:  z.array(z.string()).optional(),
   }).optional(),
+  /** OS-level stdio sandbox filesystem and network allowlists (runtime `os-sandbox`). */
+  sandbox: SandboxRulesSchema.optional(),
 });
 
 export const PolicySchema = z.object({
   version:        z.literal("1"),
   default:        z.enum(["allow", "deny", "ask"]),
+  /** Defaults merged before per-server `servers.*.sandbox` rules. */
+  sandboxDefaults: SandboxRulesSchema.optional(),
   registryPolicy: z.enum(["allow-unverified", "warn-unverified", "registry-only"])
     .default("allow-unverified"),
   servers: z.record(z.string(), PolicyServerRulesSchema).optional(),
@@ -505,6 +534,16 @@ export const SyncEventRowSchema = z.object({
   dry_run: z.number(),
 });
 
+export const SandboxViolationRowSchema = z.object({
+  id: z.number(),
+  session_id: z.string().nullable(),
+  server_name: z.string(),
+  kind: z.string(),
+  detail: z.string(),
+  policy_rule: z.string().nullable(),
+  recorded_at: z.number(),
+});
+
 export const SandboxSessionRowSchema = z.object({
   id: z.string(),
   provider: z.string(),
@@ -531,6 +570,7 @@ export const RoutingEventRowSchema = z.object({
 
 export type ToolCallRow = z.infer<typeof ToolCallRowSchema>;
 export type SyncEventRow = z.infer<typeof SyncEventRowSchema>;
+export type SandboxViolationRow = z.infer<typeof SandboxViolationRowSchema>;
 export type SandboxSessionRow = z.infer<typeof SandboxSessionRowSchema>;
 export type RoutingEventRow = z.infer<typeof RoutingEventRowSchema>;
 
