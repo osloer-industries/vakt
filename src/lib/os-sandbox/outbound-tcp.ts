@@ -52,15 +52,20 @@ function assertHostnameShape(host: string): void {
   }
 }
 
-export type OutboundTcpConnectPlan =
-  | { kind: "ipv4"; a: number; b: number; c: number; d: number; port: number }
-  | { kind: "ipv6"; address: string; port: number };
+export type OutboundTcpConnectPlan = {
+  kind: "ipv4";
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  port: number;
+};
 
-function ipv4ConnectHost(plan: Extract<OutboundTcpConnectPlan, { kind: "ipv4" }>): string {
+function ipv4ConnectHost(plan: OutboundTcpConnectPlan): string {
   return `${String(plan.a)}.${String(plan.b)}.${String(plan.c)}.${String(plan.d)}`;
 }
 
-function parseIpv4ConnectPlan(ip: string, port: number): Extract<OutboundTcpConnectPlan, { kind: "ipv4" }> {
+function parseIpv4ConnectPlan(ip: string, port: number): OutboundTcpConnectPlan {
   const m = IPV4_RE.exec(ip);
   if (!m) {
     throw new Error("vakt: invalid ipv4");
@@ -123,28 +128,16 @@ export async function buildOutboundTcpConnectPlan(
     return parseIpv4ConnectPlan(normalizedHost, rawPort);
   }
   if (isIP(normalizedHost) === 6) {
-    if (isBlockedIpv6Literal(normalizedHost)) {
-      throw new Error("vakt: blocked outbound IP");
-    }
-    return { kind: "ipv6", address: normalizedHost, port: rawPort };
+    throw new Error("vakt: ipv6 egress not supported in allowlist proxy");
   }
 
   const resolved = await resolveHostnameToIp(normalizedHost);
-  if (isIP(resolved) === 4) {
-    return parseIpv4ConnectPlan(resolved, rawPort);
+  if (isIP(resolved) !== 4) {
+    throw new Error("vakt: allowlist proxy requires ipv4 resolution");
   }
-  return { kind: "ipv6", address: resolved, port: rawPort };
+  return parseIpv4ConnectPlan(resolved, rawPort);
 }
 
 export function openOutboundTcpSocket(plan: OutboundTcpConnectPlan): Socket {
-  switch (plan.kind) {
-    case "ipv4":
-      return connect({ host: ipv4ConnectHost(plan), port: plan.port });
-    case "ipv6":
-      return connect({ host: plan.address, port: plan.port });
-    default: {
-      const exhaustive: never = plan;
-      throw new Error(`vakt: unknown tcp plan ${String(exhaustive)}`);
-    }
-  }
+  return connect({ host: ipv4ConnectHost(plan), port: plan.port });
 }
