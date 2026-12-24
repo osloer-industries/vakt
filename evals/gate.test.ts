@@ -151,7 +151,15 @@ describe("evaluateGate", () => {
 });
 
 describe("approved baseline on disk", () => {
-  it("matches committed case ids", () => {
+  it("matches seed case ids after eval run", () => {
+    const proc = Bun.spawnSync(["bun", join(import.meta.dir, "run.ts")], {
+      cwd: join(import.meta.dir, ".."),
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (proc.exitCode !== 0) {
+      throw new Error(proc.stderr.toString());
+    }
     const baseline = ApprovedBaselineSchema.parse(
       JSON.parse(readFileSync(join(import.meta.dir, "approved-baseline.json"), "utf-8")),
     );

@@ -30,14 +30,18 @@ jobs:
           LANGFUSE_EVALS_ENABLED: ${{ vars.LANGFUSE_EVALS_ENABLED }}
           LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
           reason=""
-          if [ "${{ github.event_name }}" = "pull_request" ] && \
-            [ "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && \
+            [ "${GITHUB_HEAD_REPOSITORY:-}" != "$GITHUB_REPOSITORY" ]; then
             reason="fork pull request (Langfuse keys are not available)"
           fi
-          if [ "${{ github.actor }}" = "dependabot[bot]" ]; then
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
             reason="Dependabot pull request"
           fi
           if [ "${LANGFUSE_EVALS_ENABLED:-}" != "true" ]; then
@@ -55,8 +59,10 @@ jobs:
 
       - name: Skip Langfuse reporting
         if: steps.elig.outputs.skip == 'true'
+        env:
+          SKIP_REASON: ${{ steps.elig.outputs.reason }}
         run: |
-          echo "::notice title=Langfuse evals skipped::${{ steps.elig.outputs.reason }}"
+          echo "::notice title=Langfuse evals skipped::$SKIP_REASON"
 
       - name: Setup Bun
         if: steps.elig.outputs.skip != 'true'
