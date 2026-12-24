@@ -41,6 +41,13 @@ function snapshotFromTools(tools: McpToolDefinition[]): McpToolPinSnapshot[] {
   }));
 }
 
+export function mcpToolFromPinSnapshot(snapshot: McpToolPinSnapshot): McpToolDefinition {
+  const tool: McpToolDefinition = { name: snapshot.name };
+  if (snapshot.description !== undefined) tool.description = snapshot.description;
+  if (snapshot.inputSchema !== undefined) tool.inputSchema = snapshot.inputSchema;
+  return tool;
+}
+
 export function buildPinEntry(tools: McpToolDefinition[]): McpToolsPinEntry {
   const hash = hashToolsList(tools);
   return {
