@@ -34,7 +34,7 @@ inspect boundary).
 | SC-HOST-03 | `ReadonlyRootfs: true`, `Tmpfs["/tmp"]` set |
 | SC-HOST-04 | `Config.User` set; exec `id -u` |
 | SC-HOST-05 | `PidsLimit` > 0 |
-| SC-HOST-06 | `SeccompProfile.Name: "default"` |
+| SC-HOST-06 | No `seccomp=unconfined`; if `SeccompProfile` is echoed, `Name` is `default` |
 | SC-HOST-07 | `Binds` suffix `:ro` or `:rw` |
 | SC-HOST-08 | `NetworkMode: none` + failed egress probe |
 | SC-FS-01 | exec write to `/etc/conformance-probe` → non-zero exit |

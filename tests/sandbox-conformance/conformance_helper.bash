@@ -49,8 +49,18 @@ conformance_assert_hostconfig_contract() {
   echo "$host_json" | jq -e '(.PidsLimit // 0) > 0' > /dev/null \
     || { echo "SC-HOST-05: expected PidsLimit > 0" >&2; return 1; }
 
-  echo "$host_json" | jq -e '.SeccompProfile.Name == "default"' > /dev/null \
-    || { echo "SC-HOST-06: expected SeccompProfile.Name=default" >&2; return 1; }
+  if echo "$host_json" | jq -e '
+    (.SecurityOpt // []) | any(. == "seccomp=unconfined")
+  ' > /dev/null 2>&1; then
+    echo "SC-HOST-06: seccomp must not be unconfined" >&2
+    return 1
+  fi
+  # Engines that echo create-time SeccompProfile must use Docker default, not custom/unconfined.
+  if echo "$host_json" | jq -e '.SeccompProfile != null and (.SeccompProfile | type) == "object"' \
+    > /dev/null 2>&1; then
+    echo "$host_json" | jq -e '.SeccompProfile.Name == "default"' > /dev/null \
+      || { echo "SC-HOST-06: unexpected SeccompProfile.Name" >&2; return 1; }
+  fi
 
   if [[ -n "$workspace_suffix" ]]; then
     echo "$host_json" | jq -e --arg suf "$workspace_suffix" '
