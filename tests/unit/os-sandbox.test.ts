@@ -97,8 +97,8 @@ describe("macOS seatbelt profile generation", () => {
 });
 
 describe("approved outbound TCP plan", () => {
-  test("rejects private IP literals even when allowlisted", async () => {
-    await expect(
+  test("rejects private IP literals even when allowlisted", () => {
+    return expect(
       buildOutboundTcpConnectPlan("10.0.0.1", 443, ["10.0.0.1"], []),
     ).rejects.toThrow();
   });
