@@ -129,5 +129,8 @@ describe("AgentConfigSchema runtime docker", () => {
     });
     expect(result.success).toBe(true);
     expect(result.data?.runtime?.docker?.socket).toBe("/var/run/docker.sock");
+    expect(result.data?.runtime?.docker?.capDropAll).toBe(true);
+    expect(result.data?.runtime?.docker?.readonlyRootfs).toBe(true);
+    expect(result.data?.runtime?.docker?.pidsLimit).toBe(256);
   });
 });

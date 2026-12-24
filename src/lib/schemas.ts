@@ -157,6 +157,33 @@ export const RUNTIME_BACKENDS = [
 export const RuntimeBackendSchema = z.enum(RUNTIME_BACKENDS);
 export type RuntimeBackend = z.infer<typeof RuntimeBackendSchema>;
 
+/** Docker sandbox runtime settings (`runtime.docker` in config.json). */
+export const DockerRuntimeConfigSchema = z.object({
+  socket:  z.string().default("/var/run/docker.sock"),
+  image:   z.string().default("node:20-slim"),
+  memory:  z.string().optional(),
+  cpus:    z.string().optional(),
+  network: z.enum(["none", "bridge"]).default("none"),
+  /** Drop all Linux capabilities (`CapDrop: ALL`). Set `false` to allow the image default cap set. */
+  capDropAll: z.boolean().default(true),
+  /** Apply `no-new-privileges` (`SecurityOpt`). Set `false` to allow privilege escalation via setuid. */
+  noNewPrivileges: z.boolean().default(true),
+  /** Mount the container root filesystem read-only; `/tmp` (and `/workspace` when no repo bind) use tmpfs. */
+  readonlyRootfs: z.boolean().default(true),
+  /** Run the container entrypoint/exec as a non-root user (`HostConfig.User`). */
+  runAsNonRoot: z.boolean().default(true),
+  /** UID:GID when `runAsNonRoot` is true (`node` images ship uid 1000). */
+  user: z.string().default("1000:1000"),
+  /** Maximum number of PIDs in the container; set `0` to omit `PidsLimit`. */
+  pidsLimit: z.number().int().nonnegative().default(256),
+  /** Seccomp profile: Docker `default` or `unconfined` (relaxes syscall filtering). */
+  seccompProfile: z.enum(["default", "unconfined"]).default("default"),
+  /** Bind-mount `/workspace` read-only (`:ro`) when a host `repo` path is provided. */
+  workspaceReadOnly: z.boolean().default(false),
+});
+export type DockerRuntimeConfig = z.infer<typeof DockerRuntimeConfigSchema>;
+export type DockerRuntimeConfigInput = z.input<typeof DockerRuntimeConfigSchema>;
+
 export const AgentConfigSchema = z.object({
   paths: z.record(z.string(), z.string()).default({
     code: "~/Code",
@@ -176,13 +203,7 @@ export const AgentConfigSchema = z.object({
       api_key:  z.string().optional(),
       template: z.string().optional(),
     }).optional(),
-    docker: z.object({
-      socket:  z.string().default("/var/run/docker.sock"),
-      image:   z.string().default("node:20-slim"),
-      memory:  z.string().optional(),
-      cpus:    z.string().optional(),
-      network: z.enum(["none", "bridge"]).default("none"),
-    }).optional(),
+    docker: DockerRuntimeConfigSchema.optional(),
     coder: z.object({
       url: z.string().optional(),
       token: z.string().optional(),

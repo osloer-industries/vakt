@@ -62,11 +62,40 @@ vakt config set runtime.default docker
       "image": "node:20-slim",
       "cpus": "1",
       "memory": "512m",
-      "network": "none"
+      "network": "none",
+      "capDropAll": true,
+      "noNewPrivileges": true,
+      "readonlyRootfs": true,
+      "runAsNonRoot": true,
+      "user": "1000:1000",
+      "pidsLimit": 256,
+      "seccompProfile": "default",
+      "workspaceReadOnly": false
     }
   }
 }
 ```
+
+### Hardening defaults and opt-outs
+
+`DockerSandboxProvider` applies a hardened profile by default (`CapDrop: ALL`,
+`no-new-privileges`, read-only rootfs with tmpfs `/tmp`, non-root `user`,
+`PidsLimit`, Docker `default` seccomp). Workloads that genuinely need relaxed
+isolation must set the corresponding `runtime.docker` flag to `false` /
+`unconfined` (see [conformance contract](../sandbox/conformance-contract.md)).
+
+| Field | Default | Relaxed value |
+| --- | --- | --- |
+| `capDropAll` | `true` | `false` |
+| `noNewPrivileges` | `true` | `false` |
+| `readonlyRootfs` | `true` | `false` |
+| `runAsNonRoot` | `true` | `false` |
+| `pidsLimit` | `256` | `0` (omit limit) |
+| `seccompProfile` | `"default"` | `"unconfined"` |
+| `workspaceReadOnly` | `false` | `true` (`:ro` bind mount) |
+
+CI enforces the baseline via `bats tests/docker/sandbox-conformance.bats`
+(job `docker-e2e`).
 
 ## How to implement — `SandboxProvider` backend (issue #62)
 

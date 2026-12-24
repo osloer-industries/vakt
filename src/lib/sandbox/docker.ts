@@ -1,18 +1,18 @@
 import type {
   SandboxProvider, SandboxHandle, SandboxCreateOpts, ExecResult,
 } from "../sandbox";
+import { DockerRuntimeConfigSchema, type DockerRuntimeConfigInput } from "../schemas";
 import { assertDockerImageRef, assertDockerResourceId } from "../safe-input";
 import { buildDockerExecStartPath, rebuildDockerApiPath } from "../docker-api-path";
 import { bunFetch, DOCKER_ENGINE_API } from "../bun-fetch";
 import { parseDockerContainerList, parseDockerExecExit, parseDockerIdBody } from "../docker-json";
+import {
+  buildDockerSandboxHostConfig,
+  resolveDockerHardening,
+  type DockerHardeningResolved,
+} from "./docker-hardening";
 
-interface DockerOpts {
-  socket?: string;
-  image?:  string;
-  memory?: string;
-  cpus?:   string;
-  network?: "none" | "bridge";
-}
+type DockerOpts = DockerRuntimeConfigInput;
 
 function parseMuxStream(buf: ArrayBuffer): { stdout: string; stderr: string } {
   const view = new DataView(buf);
@@ -38,13 +38,16 @@ export class DockerSandboxProvider implements SandboxProvider {
   private readonly memory?: string;
   private readonly cpus?: string;
   private readonly defaultNetwork: "none" | "bridge";
+  private readonly hardening: DockerHardeningResolved;
 
   constructor(opts: DockerOpts = {}) {
-    this.socket         = opts.socket  ?? "/var/run/docker.sock";
-    this.defaultImage   = opts.image   ?? "node:20-slim";
-    if (opts.memory !== undefined) this.memory = opts.memory;
-    if (opts.cpus !== undefined) this.cpus = opts.cpus;
-    this.defaultNetwork = opts.network ?? "none";
+    const cfg = DockerRuntimeConfigSchema.parse(opts);
+    this.hardening = resolveDockerHardening(cfg);
+    this.socket = cfg.socket;
+    this.defaultImage = cfg.image;
+    if (cfg.memory !== undefined) this.memory = cfg.memory;
+    if (cfg.cpus !== undefined) this.cpus = cfg.cpus;
+    this.defaultNetwork = cfg.network;
   }
 
   private async dockerFetch(path: string, init: RequestInit): Promise<Response> {
@@ -91,17 +94,31 @@ export class DockerSandboxProvider implements SandboxProvider {
     const labels: Record<string, string> = { "vakt.managed": "true", ...opts.labels };
     if (opts.name) labels["vakt.name"] = opts.name;
 
+    const memorySpec = opts.memory ?? this.memory;
+    let cpusSpec: string | undefined = this.cpus;
+    if (opts.cpus !== undefined) {
+      cpusSpec = String(opts.cpus);
+    }
+
+    const hostConfig = buildDockerSandboxHostConfig({
+      hardening: this.hardening,
+      network: opts.network ?? this.defaultNetwork,
+      ...(opts.repo === undefined ? {} : { repo: opts.repo }),
+      ...(opts.workspaceMount === undefined ? {} : { workspaceMount: opts.workspaceMount }),
+      ...(memorySpec === undefined
+        ? {}
+        : { memoryBytes: parseMem(memorySpec) }),
+      ...(cpusSpec === undefined
+        ? {}
+        : { nanoCpus: Math.round(Number.parseFloat(cpusSpec) * 1e9) }),
+    });
+
     const body: Record<string, unknown> = {
       Image:     image,
       Cmd:       ["/bin/sh"],
       OpenStdin: true,
       Labels:    labels,
-      HostConfig: {
-        Binds:       opts.repo ? [`${opts.repo}:/workspace:rw`] : [],
-        NetworkMode: opts.network ?? this.defaultNetwork,
-        ...(this.memory ? { Memory: parseMem(this.memory) } : {}),
-        ...(this.cpus   ? { NanoCpus: Math.round(Number.parseFloat(this.cpus) * 1e9) } : {}),
-      },
+      HostConfig: hostConfig,
     };
     if (opts.name) body["Name"] = opts.name;
 
@@ -109,7 +126,7 @@ export class DockerSandboxProvider implements SandboxProvider {
     const Id = parseDockerIdBody(createBody);
     assertDockerResourceId(Id);
     await this.req("POST", `/containers/${Id}/start`);
-    // Ensure /workspace always exists (may be empty if no repo bind-mounted)
+    // Ensure /workspace exists (bind-mount, tmpfs, or mkdir on writable mount)
     const handle = { id: Id, provider: this.name };
     await this.exec(handle, ["mkdir", "-p", "/workspace"]);
     return handle;
@@ -203,3 +220,6 @@ function parseMem(mem: string): number {
     default:  return Math.round(n);
   }
 }
+
+// Re-export for unit tests and provider wiring.
+export { buildDockerSandboxHostConfig, resolveDockerHardening } from "./docker-hardening";
