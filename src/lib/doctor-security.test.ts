@@ -1,18 +1,18 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {
+  gatherDoctorSecurityFindings,
   printSecurityFindings,
-  runDoctorSecurityScan,
   runDoctorSnykScan,
   securityFindingsToWarnings,
   securityHasErrors,
 } from "./doctor-security";
 import type { SecurityFinding } from "./security-scan";
 import { createTestTempDir, removeTestTempDir } from "./test-temp";
+import type { AgentConfig, McpToolsPinsFile, Policy } from "./schemas";
 
 let tmp: string;
-let savedAgentsDir: string | undefined;
 
 describe("doctor-security helpers", () => {
   test("securityHasErrors is true only for error severity", () => {
@@ -56,36 +56,29 @@ describe("doctor-security helpers", () => {
   });
 });
 
-describe("runDoctorSecurityScan", () => {
+describe("gatherDoctorSecurityFindings", () => {
   beforeEach(() => {
     tmp = createTestTempDir("vakt-doc-sec-");
-    savedAgentsDir = process.env["AGENTS_DIR"];
-    process.env["AGENTS_DIR"] = tmp;
     mkdirSync(join(tmp, "skills"), { recursive: true });
-    writeFileSync(
-      join(tmp, "config.json"),
-      JSON.stringify({
-        paths: { code: tmp, documents: tmp, vault: tmp },
-        providers: ["claude"],
-        secretsBackend: "env",
-      }),
-    );
-    writeFileSync(join(tmp, "mcp-config.json"), JSON.stringify({}));
-    writeFileSync(
-      join(tmp, "policy.json"),
-      JSON.stringify({ version: "1", default: "allow", registryPolicy: "allow-unverified" }),
-    );
   });
-  afterEach(() => {
-    removeTestTempDir(tmp);
-    if (savedAgentsDir === undefined) delete process.env["AGENTS_DIR"];
-    else process.env["AGENTS_DIR"] = savedAgentsDir;
-  });
+  afterEach(() => removeTestTempDir(tmp));
 
-  test("returns warnings array for clean agents dir", () => {
-    const result = runDoctorSecurityScan();
-    expect(Array.isArray(result.warnings)).toBe(true);
-    expect(result.strict).toBe(false);
+  test("returns empty findings for clean skills dir and no MCP config", () => {
+    const policy: Policy = { version: "1", default: "allow", registryPolicy: "allow-unverified" };
+    const agentConfig: AgentConfig = {
+      paths: { code: tmp, documents: tmp, vault: tmp },
+      providers: ["claude"],
+      secretsBackend: "env",
+    };
+    const pins: McpToolsPinsFile = { version: 1, servers: {} };
+    const findings = gatherDoctorSecurityFindings({
+      skillsDir: join(tmp, "skills"),
+      mcpConfig: {},
+      policy,
+      agentConfig,
+      pins,
+    });
+    expect(findings).toEqual([]);
   });
 });
 

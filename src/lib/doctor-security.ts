@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { AgentConfig, McpConfig, Policy, McpToolsPinsFile } from "./schemas";
 import type { SecurityFinding } from "./security-scan";
 import {
   collectOfflineSecurityFindings,
@@ -50,21 +51,32 @@ export function securityHasErrors(findings: SecurityFinding[]): boolean {
   return findings.some((f) => f.severity === "error");
 }
 
+export function gatherDoctorSecurityFindings(input: {
+  skillsDir: string;
+  mcpConfig: McpConfig;
+  policy: Policy | null;
+  agentConfig: AgentConfig;
+  pins: McpToolsPinsFile;
+}): SecurityFinding[] {
+  return [
+    ...collectOfflineSecurityFindings(input),
+    ...collectToolsListDriftFindings(input.mcpConfig, input.pins),
+  ];
+}
+
 export function runDoctorSecurityScan(): { warnings: string[]; strict: boolean } {
   console.log(`\n${bold("── Security scan (offline) ─────────────────────────────────────")}`);
   const agentConfig = loadAgentConfig();
   const mcpConfig = loadMcpConfig();
   const policy = loadPolicy();
   const pins = loadMcpToolsPins(AGENTS_DIR);
-  const offline = collectOfflineSecurityFindings({
+  const findings = gatherDoctorSecurityFindings({
     skillsDir: join(AGENTS_DIR, "skills"),
     mcpConfig,
     policy,
     agentConfig,
     pins,
   });
-  const drift = collectToolsListDriftFindings(mcpConfig, pins);
-  const findings = [...offline, ...drift];
   printSecurityFindings(findings);
   return {
     warnings: securityFindingsToWarnings(findings),
