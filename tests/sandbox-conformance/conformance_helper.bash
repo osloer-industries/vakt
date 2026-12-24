@@ -27,10 +27,13 @@ conformance_assert_config_user_non_root() {
 
 # SC-HOST-01 .. SC-HOST-07 — HostConfig boundary flags (Docker inspect; reusable field names).
 # @param host_config_json  output of conformance_inspect_host_config
-# @param workspace_suffix  expected bind suffix: "rw" or "ro" (empty skips SC-HOST-07)
+# @param workspace_suffix  optional: "rw" or "ro" for SC-HOST-07; omit or pass "" to skip
 conformance_assert_hostconfig_contract() {
   local host_json="$1"
-  local workspace_suffix="${2:-rw}"
+  local workspace_suffix=""
+  if [[ $# -ge 2 ]]; then
+    workspace_suffix="$2"
+  fi
 
   echo "$host_json" | jq -e '.CapDrop | index("ALL") != null' > /dev/null \
     || { echo "SC-HOST-01: expected CapDrop ALL" >&2; return 1; }
