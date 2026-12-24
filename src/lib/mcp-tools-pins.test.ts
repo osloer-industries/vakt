@@ -1,5 +1,11 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
-import { buildPinEntry, loadMcpToolsPins, saveMcpToolsPins, upsertServerPin } from "./mcp-tools-pins";
+import {
+  buildPinEntry,
+  loadMcpToolsPins,
+  mcpToolFromPinSnapshot,
+  saveMcpToolsPins,
+  upsertServerPin,
+} from "./mcp-tools-pins";
 import { hashToolsList } from "./mcp-tools-list";
 import { createTestTempDir, removeTestTempDir } from "./test-temp";
 
@@ -27,5 +33,14 @@ describe("mcp tools pins file", () => {
     expect(entry).toBeDefined();
     expect(entry?.hash).toBe(hashToolsList(tools));
     expect(buildPinEntry(tools).tools[0]?.name).toBe("echo");
+  });
+
+  test("mcpToolFromPinSnapshot maps stored fields", () => {
+    const tool = mcpToolFromPinSnapshot({
+      name: "t",
+      description: "d",
+      inputSchema: { type: "object" },
+    });
+    expect(tool).toEqual({ name: "t", description: "d", inputSchema: { type: "object" } });
   });
 });

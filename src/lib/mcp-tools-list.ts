@@ -14,7 +14,7 @@ export function sortJsonValue(value: unknown): unknown {
   }
   if (!isRecord(value)) return value;
   const sorted: Record<string, unknown> = {};
-  for (const key of Object.keys(value).toSorted()) {
+  for (const key of Object.keys(value).toSorted((a, b) => a.localeCompare(b))) {
     sorted[key] = sortJsonValue(value[key]);
   }
   return sorted;

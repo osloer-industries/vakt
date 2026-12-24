@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
   canonicalizeToolsList,
+  extractToolsFromListResult,
   hashToolsList,
+  isToolsListResultFrame,
+  parseMcpToolRecord,
+  parseToolsListResponseLines,
+  sortJsonValue,
   toolsListDriftDetail,
   type McpToolDefinition,
 } from "./mcp-tools-list";
@@ -31,5 +36,39 @@ describe("hashToolsList", () => {
     const pinned: McpToolDefinition[] = [{ name: "alpha", description: "old" }];
     const detail = toolsListDriftDetail("srv", "a".repeat(64), "b".repeat(64), live, pinned);
     expect(detail).toContain("description drift: alpha");
+  });
+
+  test("drift detail lists added and removed tools", () => {
+    const live = [{ name: "b" }];
+    const pinned = [{ name: "a" }];
+    const detail = toolsListDriftDetail("srv", "a".repeat(64), "b".repeat(64), live, pinned);
+    expect(detail).toContain("added tools: b");
+    expect(detail).toContain("removed tools: a");
+  });
+});
+
+describe("mcp tools list helpers", () => {
+  test("sortJsonValue sorts object keys lexicographically", () => {
+    const out = sortJsonValue({ z: 1, a: 2 });
+    expect(Object.keys(out as Record<string, unknown>)).toEqual(["a", "z"]);
+  });
+
+  test("parseMcpToolRecord accepts input_schema alias", () => {
+    const tool = parseMcpToolRecord({ name: "t", input_schema: { type: "object" } });
+    expect(tool?.inputSchema).toEqual({ type: "object" });
+  });
+
+  test("parseToolsListResponseLines reads id 2 result", () => {
+    const line = JSON.stringify({ jsonrpc: "2.0", id: 2, result: { tools: [{ name: "x" }] } });
+    expect(parseToolsListResponseLines([line])).toEqual([{ name: "x" }]);
+  });
+
+  test("extractToolsFromListResult returns empty for invalid input", () => {
+    expect(extractToolsFromListResult(null)).toEqual([]);
+  });
+
+  test("isToolsListResultFrame detects tools array in result", () => {
+    const frame = { jsonrpc: "2.0" as const, id: 2, result: { tools: [] } };
+    expect(isToolsListResultFrame(frame)).toBe(true);
   });
 });
