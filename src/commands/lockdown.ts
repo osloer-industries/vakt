@@ -6,16 +6,7 @@ import { loadMcpConfig } from "../lib/config";
 import { cloneJsonRecord } from "../lib/type-guards";
 import type { McpConfig, McpServer } from "../lib/schemas";
 import { verifyPackage } from "../lib/verify";
-
-const bold   = (s: string) => `\x1b[1m${s}\x1b[0m`;
-const green  = (s: string) => `\x1b[32m${s}\x1b[0m`;
-const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
-const cyan   = (s: string) => `\x1b[36m${s}\x1b[0m`;
-const dim    = (s: string) => `\x1b[2m${s}\x1b[0m`;
-const ok     = (s: string) => console.log(`  ${green("✓")}  ${s}`);
-const warn   = (s: string) => console.log(`  ${yellow("⚠")}  ${s}`);
-const info   = (s: string) => console.log(`  ${cyan("→")}  ${s}`);
-const dry    = (s: string) => console.log(`  ${dim("[dry-run]")}  ${s}`);
+import { bold, dryRunLine, info, ok, warn, yellow } from "../lib/cli-style";
 
 function writeJsonFile(path: string, data: unknown): void {
   writeUtf8FileAtomic(path, JSON.stringify(data, null, 2) + "\n");
@@ -87,8 +78,8 @@ export function registerLockdown(program: Command): void {
       const managed = { exclusive: true, mcpServers: servers };
 
       if (opts.dryRun) {
-        dry(`would write ${claudeManaged}`);
-        dry(`exclusive: true, servers: [${Object.keys(servers).join(", ")}]`);
+        dryRunLine(`would write ${claudeManaged}`);
+        dryRunLine(`exclusive: true, servers: [${Object.keys(servers).join(", ")}]`);
       } else {
         writeJsonFile(claudeManaged, managed);
         ok(`wrote ${claudeManaged}`);
@@ -116,8 +107,8 @@ Do not suggest or use MCP servers not in this list without explicit admin approv
 `;
 
       if (opts.dryRun) {
-        dry(`would write ${cursorMdc}`);
-        dry(`approved servers: ${serverNames}`);
+        dryRunLine(`would write ${cursorMdc}`);
+        dryRunLine(`approved servers: ${serverNames}`);
       } else {
         writeUtf8FileAtomic(cursorMdc, mdcContent);
         ok(`wrote ${cursorMdc}`);
@@ -131,7 +122,7 @@ Do not suggest or use MCP servers not in this list without explicit admin approv
         const profile = generateMdmProfile(home);
         const outPath = join(agentsDir, "vakt-lockdown.mobileconfig");
         if (opts.dryRun) {
-          dry(`would write ${outPath}`);
+          dryRunLine(`would write ${outPath}`);
         } else {
           writeUtf8FileAtomic(outPath, profile);
           ok(`wrote ${outPath}`);

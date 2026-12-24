@@ -168,14 +168,8 @@ assert 'allow' in results, 'missing allow entry'
 # ── sync --with-proxy ─────────────────────────────────────────────────────────
 
 @test "sync --with-proxy wraps stdio servers with vakt proxy in cursor config" {
-  local bin_dir="$HOME/bin"
-  mkdir -p "$bin_dir"
-  printf '#!/bin/sh\n' > "$bin_dir/cursor"
-  chmod +x "$bin_dir/cursor"
-  export PATH="$bin_dir:$PATH"
-
+  install_fake_cursor_cli
   local cursor_config="$HOME/.cursor/mcp.json"
-  mkdir -p "$(dirname "$cursor_config")"
 
   run vakt sync --with-proxy --force
   [ "$status" -eq 0 ]
@@ -196,14 +190,8 @@ assert 'vakt-test' in server.get('args', []), 'expected server name in args'
   # Add an HTTP server
   vakt add-server http-api --http https://api.example.com/mcp --global
 
-  local bin_dir="$HOME/bin"
-  mkdir -p "$bin_dir"
-  printf '#!/bin/sh\n' > "$bin_dir/cursor"
-  chmod +x "$bin_dir/cursor"
-  export PATH="$bin_dir:$PATH"
-
+  install_fake_cursor_cli
   local cursor_config="$HOME/.cursor/mcp.json"
-  mkdir -p "$(dirname "$cursor_config")"
 
   run vakt sync --with-proxy --force
   [ "$status" -eq 0 ]

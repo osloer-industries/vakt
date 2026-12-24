@@ -1,0 +1,26 @@
+{
+  "absolute": true,
+  "format": ["typescript", "javascript", "markdown", "yaml", "bash"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/bun.lock"
+  ],
+  "minLines": 8,
+  "minTokens": 70,
+  "mode": "strict",
+  "path": [
+    "src",
+    "scripts",
+    "tests",
+    "docs",
+    "skills",
+    "AGENTS.md",
+    "README.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/workflows"
+  ],
+  "reporters": ["console"],
+  "threshold": 3
+}
