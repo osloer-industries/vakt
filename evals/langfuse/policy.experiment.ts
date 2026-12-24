@@ -24,10 +24,10 @@ export async function experiment(context: RunnerContext) {
 
   const result = await context.runExperiment({
     name: "vakt-policy-corpus",
-    task: async (item) => {
+    task: (item) => {
       const caseId = caseIdFromItem(item);
       const row = verdictById(results, caseId);
-      if (!row || row.suite !== "policy") {
+      if (row?.suite !== "policy") {
         throw new Error(`No policy result for case ${caseId}`);
       }
       const actual = row.actual as { decision?: string };
@@ -44,6 +44,6 @@ export async function experiment(context: RunnerContext) {
     ],
   });
 
-  throwOnRegression({ result, baseline, results, context });
+  throwOnRegression({ result, baseline, results });
   return result;
 }

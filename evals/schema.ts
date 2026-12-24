@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PolicySchema } from "../src/lib/schemas.ts";
+export { PolicySchema as PolicyFixtureSchema } from "../src/lib/schemas.ts";
 
 const PolicyResultSchema = z.enum(["allow", "deny", "ask"]);
 
@@ -99,8 +99,6 @@ export const EvalCaseSchema = z.discriminatedUnion("suite", [
 export type PolicyCase = z.infer<typeof PolicyCaseSchema>;
 export type RouterCase = z.infer<typeof RouterCaseSchema>;
 export type EvalCase = z.infer<typeof EvalCaseSchema>;
-
-export const PolicyFixtureSchema = PolicySchema;
 
 export const CaseVerdictSchema = z.object({
   id: z.string(),

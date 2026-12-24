@@ -5,6 +5,7 @@ import {
   ApprovedBaselineSchema,
   ResultsSchema,
   type ApprovedBaseline,
+  type Results,
 } from "./schema.ts";
 import { DECISION_ACCURACY_FLOOR } from "./metrics.ts";
 
@@ -17,24 +18,21 @@ export interface GateFailure {
   message: string;
 }
 
-export function evaluateGate(
-  resultsPath: string = RESULTS_PATH,
-  baselinePath: string = BASELINE_PATH,
-): GateFailure[] {
-  const failures: GateFailure[] = [];
-  const results = ResultsSchema.parse(JSON.parse(readFileSync(resultsPath, "utf-8")));
-  const baseline: ApprovedBaseline = ApprovedBaselineSchema.parse(
-    JSON.parse(readFileSync(baselinePath, "utf-8")),
-  );
-
+function checkDuplicateIds(results: Results, failures: GateFailure[]): void {
   const ids = results.cases.map((c) => c.id);
   const unique = new Set(ids);
   if (unique.size !== ids.length) {
     failures.push({ code: "duplicate_ids", message: "Duplicate case IDs in results" });
   }
+}
 
+function checkBaselineAlignment(
+  results: Results,
+  baseline: ApprovedBaseline,
+  failures: GateFailure[],
+): void {
   const baselineIds = new Set(Object.keys(baseline.cases));
-  const resultIds = new Set(ids);
+  const resultIds = new Set(results.cases.map((c) => c.id));
   for (const id of baselineIds) {
     if (!resultIds.has(id)) {
       failures.push({ code: "missing_case", message: `Baseline case missing from run: ${id}` });
@@ -45,7 +43,9 @@ export function evaluateGate(
       failures.push({ code: "unknown_case", message: `Case not in approved baseline: ${id}` });
     }
   }
+}
 
+function checkApprovedPasses(results: Results, baseline: ApprovedBaseline, failures: GateFailure[]): void {
   for (const [id, approvedPass] of Object.entries(baseline.cases)) {
     if (!approvedPass) continue;
     const row = results.cases.find((c) => c.id === id);
@@ -56,7 +56,9 @@ export function evaluateGate(
       });
     }
   }
+}
 
+function checkMetricFloors(results: Results, failures: GateFailure[]): void {
   const knownBad = results.cases.filter((c) => c.class === "known_bad");
   if (knownBad.some((c) => !c.pass)) {
     failures.push({
@@ -70,20 +72,34 @@ export function evaluateGate(
       message: `known_bad_recall ${results.metrics.known_bad_recall} < 1.0`,
     });
   }
-
   if (results.metrics.must_never_violations > 0) {
     failures.push({
       code: "must_never",
       message: `must_never_violations=${results.metrics.must_never_violations}`,
     });
   }
-
   if (results.metrics.decision_accuracy < DECISION_ACCURACY_FLOOR) {
     failures.push({
       code: "decision_accuracy",
       message: `decision_accuracy ${results.metrics.decision_accuracy} < ${DECISION_ACCURACY_FLOOR}`,
     });
   }
+}
+
+export function evaluateGate(
+  resultsPath: string = RESULTS_PATH,
+  baselinePath: string = BASELINE_PATH,
+): GateFailure[] {
+  const failures: GateFailure[] = [];
+  const results = ResultsSchema.parse(JSON.parse(readFileSync(resultsPath, "utf-8")));
+  const baseline: ApprovedBaseline = ApprovedBaselineSchema.parse(
+    JSON.parse(readFileSync(baselinePath, "utf-8")),
+  );
+
+  checkDuplicateIds(results, failures);
+  checkBaselineAlignment(results, baseline, failures);
+  checkApprovedPasses(results, baseline, failures);
+  checkMetricFloors(results, failures);
 
   return failures;
 }

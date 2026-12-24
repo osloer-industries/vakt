@@ -38,7 +38,7 @@ function writeBaselineIfRequested(argv: string[], cases: Array<{ id: string; pas
   console.log(`Wrote ${cases.length} case verdicts to evals/approved-baseline.json`);
 }
 
-async function main(): Promise<void> {
+function main(): void {
   const argv = process.argv.slice(2);
   const suite = parseSuite(argv);
   const outDir = parseOut(argv);
@@ -80,7 +80,9 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((err: unknown) => {
+try {
+  main();
+} catch (err: unknown) {
   console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
-});
+}

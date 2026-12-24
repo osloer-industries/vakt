@@ -1,4 +1,4 @@
-import { RegressionError, type ExperimentResult, type RunnerContext } from "@langfuse/client";
+import { RegressionError, type ExperimentResult } from "@langfuse/client";
 import { findBaselineRegressions, assertBaselineVersions } from "./baseline-gate";
 import { checkFloors } from "./floors";
 import type { ApprovedBaselineFile, ResultsFile } from "./results-loader";
@@ -8,9 +8,8 @@ export function throwOnRegression(params: {
   baseline: ApprovedBaselineFile;
   results: ResultsFile;
   datasetVersion?: string;
-  context: RunnerContext;
 }): void {
-  const { result, baseline, results, datasetVersion, context } = params;
+  const { result, baseline, results, datasetVersion } = params;
   assertBaselineVersions(baseline, datasetVersion);
 
   const regressions = findBaselineRegressions(result, baseline, "case_pass");
@@ -30,7 +29,8 @@ export function throwOnRegression(params: {
     routing_accuracy: results.metrics.routing_accuracy,
   };
   const violations = checkFloors(floorMetrics);
-  for (const violation of violations) {
+  if (violations.length > 0) {
+    const violation = violations[0];
     const fromRun = result.runEvaluations.find((e) => e.name === violation.metric)?.value;
     const value = typeof fromRun === "number" ? fromRun : violation.value;
     throw new RegressionError({
@@ -40,6 +40,4 @@ export function throwOnRegression(params: {
       threshold: violation.floor,
     });
   }
-
-  void context;
 }

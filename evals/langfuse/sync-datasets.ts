@@ -109,7 +109,9 @@ async function main(): Promise<void> {
   console.log(`Synced ${policy.length} policy and ${router.length} router dataset items to ${baseUrl()}`);
 }
 
-main().catch((err: unknown) => {
+try {
+  await main();
+} catch (err: unknown) {
   console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
-});
+}

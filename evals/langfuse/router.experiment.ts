@@ -22,10 +22,10 @@ export async function experiment(context: RunnerContext) {
 
   const result = await context.runExperiment({
     name: "vakt-router-cases",
-    task: async (item) => {
+    task: (item) => {
       const caseId = caseIdFromItem(item);
       const row = verdictById(results, caseId);
-      if (!row || row.suite !== "router") {
+      if (row?.suite !== "router") {
         throw new Error(`No router result for case ${caseId}`);
       }
       const actual = row.actual as { backend?: string | null };
@@ -38,6 +38,6 @@ export async function experiment(context: RunnerContext) {
     runEvaluators: [routingAccuracyRunEvaluator],
   });
 
-  throwOnRegression({ result, baseline, results, context });
+  throwOnRegression({ result, baseline, results });
   return result;
 }

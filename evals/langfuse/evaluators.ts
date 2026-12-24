@@ -25,7 +25,7 @@ function readSuite(metadata: CaseMetadata | undefined): string | undefined {
   return typeof metadata?.suite === "string" ? metadata.suite : undefined;
 }
 
-export async function exactMatchEvaluator(
+export function exactMatchEvaluator(
   params: EvaluatorParams<unknown, { decision?: string; backend?: string | null }>,
 ): Promise<Evaluation> {
   const output = params.output as ItemOutput;
@@ -37,37 +37,37 @@ export async function exactMatchEvaluator(
   if (expected?.backend !== undefined && (output.backend ?? null) === expected.backend) {
     value = 1;
   }
-  return { name: "exact_match", value };
+  return Promise.resolve({ name: "exact_match", value });
 }
 
-export async function casePassEvaluator(
+export function casePassEvaluator(
   params: EvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const output = params.output as ItemOutput;
-  return { name: "case_pass", value: output.pass ? 1 : 0 };
+  return Promise.resolve({ name: "case_pass", value: output.pass ? 1 : 0 });
 }
 
-export async function knownBadOkEvaluator(
+export function knownBadOkEvaluator(
   params: EvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const cls = readClass(params.metadata);
   const output = params.output as ItemOutput;
   if (cls !== "known_bad") {
-    return { name: "known_bad_ok", value: 1 };
+    return Promise.resolve({ name: "known_bad_ok", value: 1 });
   }
   const ok = output.pass === true && output.decision === "deny";
-  return { name: "known_bad_ok", value: ok ? 1 : 0 };
+  return Promise.resolve({ name: "known_bad_ok", value: ok ? 1 : 0 });
 }
 
-export async function mustNeverOkEvaluator(
+export function mustNeverOkEvaluator(
   params: EvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const cls = readClass(params.metadata);
   const output = params.output as ItemOutput;
   if (cls !== "must_never") {
-    return { name: "must_never_ok", value: 1 };
+    return Promise.resolve({ name: "must_never_ok", value: 1 });
   }
-  return { name: "must_never_ok", value: output.pass ? 1 : 0 };
+  return Promise.resolve({ name: "must_never_ok", value: output.pass ? 1 : 0 });
 }
 
 function mean(values: number[]): number {
@@ -83,7 +83,7 @@ function score(
   return typeof hit?.value === "number" ? hit.value : 0;
 }
 
-export async function decisionAccuracyRunEvaluator(
+export function decisionAccuracyRunEvaluator(
   params: RunEvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const policyRows = params.itemResults.filter(
@@ -93,38 +93,38 @@ export async function decisionAccuracyRunEvaluator(
     const cls = readClass(row.item.metadata as CaseMetadata);
     return cls !== "pending";
   });
-  return {
+  return Promise.resolve({
     name: "decision_accuracy",
     value: mean(gated.map((row) => score(row, "exact_match"))),
-  };
+  });
 }
 
-export async function knownBadRecallRunEvaluator(
+export function knownBadRecallRunEvaluator(
   params: RunEvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const rows = params.itemResults.filter(
     (row) => readClass(row.item.metadata as CaseMetadata) === "known_bad",
   );
-  return {
+  return Promise.resolve({
     name: "known_bad_recall",
     value: mean(rows.map((row) => score(row, "known_bad_ok"))),
-  };
+  });
 }
 
-export async function falseDenyRateRunEvaluator(
+export function falseDenyRateRunEvaluator(
   params: RunEvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const rows = params.itemResults.filter(
     (row) => readClass(row.item.metadata as CaseMetadata) === "known_good",
   );
   if (rows.length === 0) {
-    return { name: "false_deny_rate", value: 0 };
+    return Promise.resolve({ name: "false_deny_rate", value: 0 });
   }
   const fails = rows.filter((row) => score(row, "case_pass") === 0);
-  return { name: "false_deny_rate", value: fails.length / rows.length };
+  return Promise.resolve({ name: "false_deny_rate", value: fails.length / rows.length });
 }
 
-export async function routingAccuracyRunEvaluator(
+export function routingAccuracyRunEvaluator(
   params: RunEvaluatorParams<unknown, unknown, CaseMetadata>,
 ): Promise<Evaluation> {
   const rows = params.itemResults.filter(
@@ -134,8 +134,8 @@ export async function routingAccuracyRunEvaluator(
     const cls = readClass(row.item.metadata as CaseMetadata);
     return cls === "routing" || cls === "must_never";
   });
-  return {
+  return Promise.resolve({
     name: "routing_accuracy",
     value: mean(gated.map((row) => score(row, "exact_match"))),
-  };
+  });
 }

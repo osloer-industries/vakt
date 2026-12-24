@@ -92,7 +92,7 @@ jobs:
           LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
           LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
-        run: npx tsx sync-datasets.ts
+        run: npm run sync-datasets
 
       - name: Langfuse experiment (policy corpus)
         if: steps.elig.outputs.skip != 'true'
