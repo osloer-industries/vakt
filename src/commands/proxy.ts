@@ -7,6 +7,9 @@ import { createProxy } from "../daemon/proxy";
 import { randomUUID } from "node:crypto";
 import { requireStdioServer } from "../lib/stdio-server";
 import { envRecord } from "../lib/type-guards";
+import { getRuntimeForServer } from "../lib/runtime";
+import { prepareOsSandboxSession } from "../lib/os-sandbox/wrap-stdio";
+import { safeSpawnEnv } from "../lib/safe-exec";
 
 async function drainReadableStream(
   stream: ReadableStream<Uint8Array>,
@@ -40,20 +43,38 @@ export function registerProxy(program: Command): void {
       store.init();
       await initOtel(agentConfig.otel?.endpoint);
 
+      const sessionId = randomUUID();
       const provider = process.env["VAKT_PROVIDER"];
+      const runtime = getRuntimeForServer(serverName, agentConfig);
       const proxy = createProxy({
         serverName, policy, store,
-        sessionId: randomUUID(),
+        sessionId,
+        runtime,
         ...(provider === undefined ? {} : { provider }),
       });
 
-      const proc = Bun.spawn(
-        [server.command, ...(server.args ?? [])],
-        {
-          stdin: "pipe", stdout: "pipe", stderr: "pipe",
-          env: { ...envRecord(), ...server.env },
-        }
-      );
+      let sandboxCleanup: (() => Promise<void>) | undefined;
+      let spawnArgv = [server.command, ...(server.args ?? [])];
+      let spawnEnv: Record<string, string> = { ...envRecord(), ...server.env };
+
+      if (runtime === "os-sandbox") {
+        const session = await prepareOsSandboxSession({
+          serverName,
+          server,
+          policy,
+          agentConfig,
+          store,
+          sessionId,
+        });
+        spawnArgv = session.argv;
+        spawnEnv = safeSpawnEnv({ ...spawnEnv, ...session.env });
+        sandboxCleanup = session.cleanup;
+      }
+
+      const proc = Bun.spawn(spawnArgv, {
+        stdin: "pipe", stdout: "pipe", stderr: "pipe",
+        env: spawnEnv,
+      });
 
       const procStdin = proc.stdin;
       if (procStdin === null || procStdin === undefined) {
@@ -61,8 +82,6 @@ export function registerProxy(program: Command): void {
         process.exit(1);
       }
 
-      // Agent stdin → policy check → server stdin
-      // Close server stdin on EOF so the server exits cleanly and flushes its stdout
       process.stdin.on("data", (data: Buffer) => {
         const { forward, denied } = proxy.interceptRequest(data);
         denied.forEach((d) => process.stdout.write(d));
@@ -70,18 +89,16 @@ export function registerProxy(program: Command): void {
       });
       process.stdin.on("end", () => { void procStdin.end(); });
 
-      // Server stdout → audit recording → agent stdout
-      // Awaited before exit so interceptResponse runs for every response before the process ends
       const stdoutDone = drainReadableStream(proc.stdout, (chunk) => {
         proxy.interceptResponse(chunk);
         process.stdout.write(chunk);
       });
 
-      // Server stderr → our stderr
       void drainReadableStream(proc.stderr, (chunk) => { process.stderr.write(chunk); });
 
       void proc.exited.then(async (code) => {
         await stdoutDone;
+        if (sandboxCleanup) await sandboxCleanup();
         await shutdownOtel();
         process.exit(code ?? 0);
       });
