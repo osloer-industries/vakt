@@ -19,13 +19,13 @@ concurrency:
 
 jobs:
   workflow-security:
-    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     permissions:
       contents: read
       actions: read
 
   build:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       package-manager: bun
       job-name: build
@@ -33,7 +33,7 @@ jobs:
       timeout-minutes: 15
 
   lint:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       package-manager: bun
       job-name: lint
@@ -42,21 +42,21 @@ jobs:
       npm-prefixes-json: '["packages/eslint-sonarjs"]'
 
   test:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       package-manager: bun
       job-name: test
       check-npm-script: ci:test
 
   security:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       package-manager: bun
       job-name: security
       check-npm-script: ci:security
 
   mutation:
-    uses: osloer-industries/.github/.github/workflows/mutation-changed.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/mutation-changed.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       package-manager: bun
       bun-version-file: .bun-version
@@ -66,10 +66,10 @@ jobs:
   agents-md-lint:
     permissions:
       contents: read
-    uses: osloer-industries/.github/.github/workflows/agents-md-lint.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/agents-md-lint.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
 
   codeql:
-    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     permissions:
       contents: read
       actions: read
@@ -77,7 +77,7 @@ jobs:
 
   sonar-analyze:
     if: github.event_name != 'merge_group'
-    uses: osloer-industries/.github/.github/workflows/sonarqube-cloud-node.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/sonarqube-cloud-node.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     permissions:
       contents: read
       pull-requests: read
@@ -91,7 +91,7 @@ jobs:
   sonar-zero-open-issues:
     if: github.event_name == 'pull_request'
     needs: sonar-analyze
-    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       project-key: tn819_agentctl
       ce-task-id: ${{ needs.sonar-analyze.outputs.ce-task-id }}
@@ -267,6 +267,6 @@ jobs:
       - sonar-analyze
       - sonar-zero-open-issues
     if: always()
-    uses: osloer-industries/.github/.github/workflows/ci-passed.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    uses: osloer-industries/.github/.github/workflows/ci-passed.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     with:
       needs-json: ${{ toJSON(needs) }}
