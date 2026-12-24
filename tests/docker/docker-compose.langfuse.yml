@@ -1,0 +1,19 @@
+# Optional local demo: vakt model router / proxy → Langfuse OTLP/HTTP (not run in CI).
+# Usage:
+#   export LANGFUSE_PUBLIC_KEY=pk-lf-...
+#   export LANGFUSE_SECRET_KEY=sk-lf-...
+#   export LANGFUSE_BASE_URL=https://cloud.langfuse.com
+#   docker compose -f tests/docker/docker-compose.yml -f tests/docker/docker-compose.langfuse.yml up
+#
+# Configure vakt (inside the vakt container or on the host):
+#   vakt config set otel.protocol http/protobuf
+#   vakt config set otel.endpoint https://cloud.langfuse.com/api/public/otel
+#   vakt config set otel.enabled true
+# Or rely on LANGFUSE_* env vars alone (see README).
+
+services:
+  vakt:
+    environment:
+      LANGFUSE_BASE_URL: "${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}"
+      LANGFUSE_PUBLIC_KEY: "${LANGFUSE_PUBLIC_KEY:-}"
+      LANGFUSE_SECRET_KEY: "${LANGFUSE_SECRET_KEY:-}"

@@ -12,6 +12,7 @@ import {
   type SyncEventRow,
   type ToolCallRow,
 } from "./schemas";
+import { isRecord } from "./type-guards";
 
 export function defaultAuditDbPath(): string {
   return join(AGENTS_DIR, "audit.db");
@@ -124,6 +125,29 @@ export class AuditStore {
     ]) {
       this.db.prepare(sql).run();
     }
+    this.migrateRoutingEvents();
+  }
+
+  private migrateRoutingEvents(): void {
+    const rawRows = this.db.prepare("PRAGMA table_info(routing_events)").all();
+    const columnNames: string[] = [];
+    if (Array.isArray(rawRows)) {
+      for (const row of rawRows) {
+        if (isRecord(row) && typeof row.name === "string") {
+          columnNames.push(row.name);
+        }
+      }
+    }
+    const columns = new Set(columnNames);
+    const addColumn = (name: string, ddl: string): void => {
+      if (!columns.has(name)) {
+        this.db.prepare(`ALTER TABLE routing_events ADD COLUMN ${ddl}`).run();
+      }
+    };
+    addColumn("input_tokens", "input_tokens INTEGER");
+    addColumn("output_tokens", "output_tokens INTEGER");
+    addColumn("fallback_from", "fallback_from TEXT");
+    addColumn("rejected_reason", "rejected_reason TEXT");
   }
 
   recordToolCall(r: ToolCallRecord): void {
@@ -215,11 +239,16 @@ export class AuditStore {
     hasMath: boolean;
     matchedRule?: number;
     latencyMs?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    fallbackFrom?: string;
+    rejectedReason?: string;
   }): void {
     this.db.prepare(
       `INSERT INTO routing_events
-       (routed_at, backend, prompt_tokens, tool_count, has_code, has_math, matched_rule, latency_ms)
-       VALUES (?,?,?,?,?,?,?,?)`
+       (routed_at, backend, prompt_tokens, tool_count, has_code, has_math, matched_rule, latency_ms,
+        input_tokens, output_tokens, fallback_from, rejected_reason)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
     ).run(
       Date.now(),
       r.backend,
@@ -228,7 +257,11 @@ export class AuditStore {
       r.hasCode ? 1 : 0,
       r.hasMath ? 1 : 0,
       r.matchedRule ?? null,
-      r.latencyMs ?? null
+      r.latencyMs ?? null,
+      r.inputTokens ?? null,
+      r.outputTokens ?? null,
+      r.fallbackFrom ?? null,
+      r.rejectedReason ?? null
     );
   }
 
@@ -236,6 +269,21 @@ export class AuditStore {
     const rows = this.db.prepare(
       "SELECT * FROM routing_events ORDER BY routed_at DESC LIMIT ?"
     ).all(limit);
+    return parseRows(RoutingEventRowSchema, rows);
+  }
+
+  queryRoutingEvents(opts: { since?: number; limit?: number } = {}): RoutingEventRow[] {
+    const conds: string[] = [];
+    const params: import("bun:sqlite").SQLQueryBindings[] = [];
+    if (opts.since !== undefined) {
+      conds.push("routed_at >= ?");
+      params.push(opts.since);
+    }
+    const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
+    params.push(opts.limit ?? 10_000);
+    const rows = this.db.prepare(
+      `SELECT * FROM routing_events ${where} ORDER BY routed_at DESC LIMIT ?`
+    ).all(...params);
     return parseRows(RoutingEventRowSchema, rows);
   }
 }

@@ -139,7 +139,7 @@ Update this table when adding or shipping commands.
 | Upgrade | `vakt upgrade` | `commands/upgrade.ts` |
 | Registry search | `vakt search <query>` | `commands/search.ts`, `lib/registry.ts` |
 | Audit log | `vakt audit [show\|export]` | `commands/audit.ts`, `lib/audit.ts` |
-| OTel | automatic | `lib/otel.ts` |
+| OTel | automatic (`proxy`, `route`) | `lib/otel.ts`, `lib/router-server.ts` |
 | MCP proxy | `vakt proxy <name>` | `commands/proxy.ts`, `lib/policy.ts` |
 | Daemon | `vakt daemon [start\|stop\|status]` | `commands/daemon.ts`, `daemon/` |
 | Cloud runtime | `vakt runtime [list\|set]` | `commands/runtime.ts`, `lib/runtime.ts` |
@@ -151,7 +151,7 @@ Update this table when adding or shipping commands.
 | Enterprise secrets | `secret:vault:` / `secret:op:` / `secret:azure:` | `lib/secrets.ts` |
 | Skills registry | `vakt registry skills [list\|search\|install]` | `commands/registry.ts` |
 | Supply chain | verify OCI/npm | `lib/verify.ts` |
-| Model router | `vakt route [--port] [--test]` | `commands/route.ts`, `lib/router.ts` |
+| Model router | `vakt route [--port] [--test]` | `commands/route.ts`, `lib/router.ts`, `lib/router-server.ts` |
 
 ### TODO
 
