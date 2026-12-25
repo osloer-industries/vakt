@@ -20,6 +20,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { readSkillMeta, scanSkillHazards } from "./skills";
 import type { McpConfig, Policy } from "./schemas";
+import { mcpRegistryProvenanceIssue } from "./mcp-registry-scan";
 
 export type GateSeverity = "warn" | "error";
 
@@ -105,7 +106,6 @@ function isVersionPinned(pkg: string): boolean {
 
 function checkMcpServers(mcpConfig: McpConfig, policy: Policy | null): GateIssue[] {
   const issues: GateIssue[] = [];
-  const warnUnverified = policy?.registryPolicy !== "allow-unverified";
 
   for (const [name, server] of Object.entries(mcpConfig)) {
     // HTTP URL (not HTTPS)
@@ -133,14 +133,14 @@ function checkMcpServers(mcpConfig: McpConfig, policy: Policy | null): GateIssue
       }
     }
 
-    // Unverified origin (no registry field)
-    if (warnUnverified && !("registry" in server)) {
+    const provenance = mcpRegistryProvenanceIssue(name, server, policy);
+    if (provenance) {
       issues.push({
         source: "mcp",
         name,
-        severity: "warn",
-        code: "unverified",
-        detail: "no registry field — provenance unknown (set policy.registryPolicy to allow-unverified to silence)",
+        severity: provenance.severity,
+        code: provenance.code,
+        detail: provenance.detail,
       });
     }
   }
