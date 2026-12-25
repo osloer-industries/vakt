@@ -6,6 +6,8 @@ export interface SandboxCreateOpts {
   cpus?:    number;
   memory?:  string;
   network?: "none" | "bridge";
+  /** Override config default for `/workspace` bind mount mode when `repo` is set. */
+  workspaceMount?: "rw" | "ro";
 }
 
 export interface SandboxHandle {
