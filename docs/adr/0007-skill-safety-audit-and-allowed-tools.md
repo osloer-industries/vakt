@@ -1,9 +1,21 @@
 ---
+adr: "0007"
+title: Skill safety audit and `allowed-tools` frontmatter support
 status: proposed
-date: 2026-03-15
+created: 2026-03-15
+updated: 2026-12-27
+changelog:
+  - date: 2026-03-15
+    summary: Proposed.
+  - date: 2026-12-27
+    summary: Renumbered from 0003, which was used twice, and moved to the org ADR format.
 ---
 
-# 0003 — Skill safety audit and `allowed-tools` frontmatter support
+# ADR 0007: Skill safety audit and `allowed-tools` frontmatter support
+
+## Status
+
+Proposed
 
 ## Context
 
@@ -109,7 +121,7 @@ When `policy.skills.scopeRequired` is set, the gate escalates unscoped-skill fin
 The `allowed-tools` field is documented as optional in the frontmatter reference, with a note explaining its
 cross-platform behaviour and the unscoped-skill warning it avoids.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### Parse full YAML with a library (e.g., `yaml` npm package)
 

@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ADR_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "adr");
-const REQUIRED_SECTIONS = ["## Context", "## Decision", "## Alternatives Considered", "## Consequences"];
+const REQUIRED_SECTIONS = ["## Status", "## Context", "## Decision", "## Consequences", "## Alternatives considered"];
 const VALID_STATUSES    = ["proposed", "accepted", "deprecated", "superseded"];
 
 let errors = 0;
@@ -52,15 +52,15 @@ for (const file of files) {
     continue;
   }
   const status = readFrontmatterScalar(fmText, "status")?.toLowerCase();
-  const date = readFrontmatterScalar(fmText, "date");
+  const updated = readFrontmatterScalar(fmText, "updated");
 
   if (!status) fail(file, "frontmatter missing 'status' field");
   else if (!VALID_STATUSES.some(s => status.startsWith(s)))
     fail(file, `invalid status '${status}' — must be one of: ${VALID_STATUSES.join(", ")}`);
 
-  if (!date) fail(file, "frontmatter missing 'date' field");
-  else if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
-    fail(file, `invalid date '${date}' — must be YYYY-MM-DD`);
+  if (!updated) fail(file, "frontmatter missing 'updated' field");
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(updated))
+    fail(file, `invalid updated date '${updated}' — must be YYYY-MM-DD`);
 
   // Required sections
   for (const section of REQUIRED_SECTIONS) {
