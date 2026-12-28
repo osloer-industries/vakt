@@ -3,6 +3,7 @@ import { join, basename } from "node:path";
 import type { Command } from "commander";
 import { AGENTS_DIR } from "../lib/config";
 import { AuditStore } from "../lib/audit";
+import { runAuditExport } from "./audit-export-action";
 import { readSkillMeta, scanSkillHazards } from "../lib/skills";
 
 function parseDuration(s: string): number {
@@ -131,14 +132,16 @@ export function registerAudit(program: Command): void {
     .description("Export audit log as JSON (pipe to SIEM or OTLP collector)")
     .option("--since <iso-date>", "only events after this date")
     .option("--limit <n>", "max rows", "10000")
-    .action((opts: { since?: string; limit?: string }) => {
-      const store = new AuditStore();
-      store.init();
-      const since = opts.since ? new Date(opts.since).getTime() : 0;
-      const rows = store.query({
-        ...(since > 0 ? { since } : {}),
-        limit: Number(opts.limit),
-      });
-      console.log(JSON.stringify(rows, null, 2));
+    .option("--table <name>", "tool_calls|routing_events|sandbox_sessions|all", "tool_calls")
+    .option("--aggregate", "counts and percentiles only (safe to share; no session IDs)")
+    .option("--include-names", "include server/tool names in aggregate export")
+    .action((opts: {
+      since?: string;
+      limit?: string;
+      table?: string;
+      aggregate?: boolean;
+      includeNames?: boolean;
+    }) => {
+      runAuditExport(opts);
     });
 }

@@ -48,6 +48,27 @@ describe("AuditStore", () => {
     expect(recent).toHaveLength(0);
   });
 
+  it("migrates routing_events columns idempotently", () => {
+    const path = join(expectEnv("AGENTS_DIR"), "routing-migrate.db");
+    try { rmSync(path); } catch { /* ok */ }
+    const first = new AuditStore(path);
+    first.init();
+    first.recordRouting({
+      backend: "local",
+      promptTokens: 10,
+      toolCount: 0,
+      hasCode: false,
+      hasMath: false,
+      inputTokens: 3,
+      outputTokens: 1,
+    });
+    const second = new AuditStore(path);
+    second.init();
+    const rows = second.queryRoutingEvents({ limit: 5 });
+    expect(rows[0]?.input_tokens).toBe(3);
+    expect(rows[0]?.output_tokens).toBe(1);
+  });
+
   it("filters by server name", () => {
     const now = Date.now();
     store.recordToolCall({

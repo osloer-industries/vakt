@@ -314,22 +314,41 @@ vakt emits an OTLP trace span for every tool call (server name, tool name, polic
 at any OTLP-compatible backend:
 
 ```bash
-vakt config set otel.endpoint http://localhost:4317   # any OTLP gRPC endpoint
+vakt config set otel.endpoint http://localhost:4317   # OTLP gRPC (default protocol)
 vakt config set otel.enabled true
+vakt config set otel.protocol grpc                      # grpc | http/protobuf
+```
+
+Langfuse Cloud EU (opt-in OTLP/HTTP — set keys **or** configure headers explicitly):
+
+```bash
+export LANGFUSE_PUBLIC_KEY=pk-lf-...
+export LANGFUSE_SECRET_KEY=sk-lf-...
+export LANGFUSE_BASE_URL=https://cloud.langfuse.com   # default when unset
+
+# Or in config.json (Authorization via secret ref — never log header values):
+vakt config set otel.protocol http/protobuf
+vakt config set otel.endpoint https://cloud.langfuse.com/api/public/otel
+vakt config set otel.headers '{"Authorization":"secret:LANGFUSE_OTEL_AUTH"}'
 ```
 
 | Backend | Type | Endpoint format |
 | --------- | ------ | ---------------- |
-| [Grafana Tempo](https://grafana.com/oss/tempo/) + [Grafana Cloud](https://grafana.com/products/cloud/) | OSS / SaaS | `https://tempo-prod-*.grafana.net:443` |
-| [Jaeger](https://www.jaegertracing.io) | OSS | `http://localhost:4317` (OTLP gRPC) |
-| [Honeycomb](https://www.honeycomb.io) | SaaS | `https://api.honeycomb.io:443` |
-| [Datadog APM](https://www.datadoghq.com/product/apm/) | SaaS | `https://trace.agent.datadoghq.com` |
-| [New Relic](https://newrelic.com/platform/opentelemetry) | SaaS | `https://otlp.nr-data.net:4317` |
-| [SigNoz](https://signoz.io) | OSS / SaaS | `http://localhost:4317` |
-| [OpenObserve](https://openobserve.ai) | OSS / SaaS | `http://localhost:5081/api/default` |
+| [Langfuse](https://langfuse.com/docs/opentelemetry/get-started) | SaaS (EU) | `https://cloud.langfuse.com/api/public/otel` (OTLP **HTTP/protobuf**) |
+| [Grafana Tempo](https://grafana.com/oss/tempo/) + [Grafana Cloud](https://grafana.com/products/cloud/) | OSS / SaaS | `https://tempo-prod-*.grafana.net:443` (gRPC) |
+| [Jaeger](https://www.jaegertracing.io) | OSS | `http://localhost:4317` (OTLP **gRPC**) |
+| [Honeycomb](https://www.honeycomb.io) | SaaS | `https://api.honeycomb.io:443` (gRPC) |
+| [Datadog APM](https://www.datadoghq.com/product/apm/) | SaaS | `https://trace.agent.datadoghq.com` (gRPC) |
+| [New Relic](https://newrelic.com/platform/opentelemetry) | SaaS | `https://otlp.nr-data.net:4317` (gRPC) |
+| [SigNoz](https://signoz.io) | OSS / SaaS | `http://localhost:4317` (gRPC) |
+| [OpenObserve](https://openobserve.ai) | OSS / SaaS | `http://localhost:5081/api/default` (HTTP) |
 | [Axiom](https://axiom.co) | SaaS | `https://api.axiom.co` |
 
-Traces are emitted lazily — the OTel SDK is never loaded if no endpoint is configured.
+`vakt route` and `vakt proxy` both initialise OTel when configured. Router spans include GenAI usage
+attributes (`gen_ai.usage.*`) when the upstream model returns `usage` — never estimated. Use
+`vakt audit export --aggregate` for shareable summaries (no session IDs). See [telemetry](docs/telemetry.md).
+
+Traces are emitted lazily — the OTel SDK is never loaded when `otel.enabled` is false and no endpoint resolves.
 
 ---
 

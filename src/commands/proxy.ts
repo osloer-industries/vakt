@@ -38,7 +38,7 @@ export function registerProxy(program: Command): void {
 
       const store = new AuditStore();
       store.init();
-      await initOtel(agentConfig.otel?.endpoint);
+      await initOtel(agentConfig.otel);
 
       const provider = process.env["VAKT_PROVIDER"];
       const proxy = createProxy({
