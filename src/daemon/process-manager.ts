@@ -1,4 +1,4 @@
-import type { McpConfig, AgentConfig } from "../lib/schemas";
+import type { McpConfig } from "../lib/schemas";
 import { requireStdioServer } from "../lib/stdio-server";
 import { envRecord } from "../lib/type-guards";
 
@@ -13,10 +13,7 @@ export class ProcessManager {
   private statuses: Record<string, ServerStatus> = {};
   private procs: Record<string, ReturnType<typeof Bun.spawn>> = {};
 
-  constructor(
-    private readonly mcpConfig: McpConfig,
-    private readonly _agentConfig: AgentConfig | Record<string, never>
-  ) {
+  constructor(private readonly mcpConfig: McpConfig) {
     for (const name of Object.keys(mcpConfig)) {
       this.statuses[name] = { status: "stopped", restarts: 0 };
     }
