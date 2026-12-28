@@ -4,6 +4,11 @@ import { AuditStore } from "../lib/audit";
 import { recordToolCallSpan } from "../lib/otel";
 import { JsonRpcFrameSchema, type JsonRpcFrame, type Policy } from "../lib/schemas";
 import { isRecord, parseJsonUnknown, readString } from "../lib/type-guards";
+import {
+  extractToolsFromListResult,
+  hashToolsList,
+  isToolsListResultFrame,
+} from "../lib/mcp-tools-list";
 
 interface DenyData {
   rule: string;
@@ -42,6 +47,20 @@ function denyFrame(id: unknown, toolName: string, data: DenyData): string {
   }) + "\n";
 }
 
+function toolsListDriftDenyFrame(id: unknown): string {
+  return JSON.stringify({
+    jsonrpc: "2.0",
+    id,
+    error: {
+      code: -32603,
+      message: "vakt: tools/list drift detected — pin mismatch (rug-pull protection)",
+      data: {
+        systemMessage: "vakt blocked MCP tools/list or tool call after tools/list hash drift",
+      },
+    },
+  }) + "\n";
+}
+
 function parseFrameLine(line: string): JsonRpcFrame | null {
   try {
     return JsonRpcFrameSchema.parse(parseJsonUnknown(line));
@@ -68,6 +87,9 @@ export interface ProxyOptions {
   store:      AuditStore;
   sessionId?: string;
   provider?:  string;
+  /** SHA-256 of canonical tools/list from last sync pin. */
+  toolsListPinHash?: string;
+  blockToolsListDrift?: boolean;
 }
 
 function recordDeniedToolCall(
@@ -92,42 +114,65 @@ function recordDeniedToolCall(
   });
 }
 
+type PendingCall = { toolName: string; startedAt: number };
+
+function handlePolicyToolCall(
+  frame: JsonRpcFrame,
+  engine: PolicyEngine,
+  opts: ProxyOptions,
+  sessionId: string,
+  pending: Map<unknown, PendingCall>,
+): { forwardLine: string | null; deniedLine: string | null } {
+  const raw = JSON.stringify(frame) + "\n";
+  const params = isRecord(frame.params) ? frame.params : {};
+  const toolName = readString(params, "name") ?? "";
+  const startedAt = Date.now();
+  const checkResult = engine.checkTool(opts.serverName, toolName);
+  if (checkResult.result === "deny") {
+    const denyData = buildDenyData(checkResult.matchedRule ?? "unknown");
+    recordDeniedToolCall(opts, sessionId, toolName, startedAt, checkResult.matchedRule);
+    return { forwardLine: null, deniedLine: denyFrame(frame.id, toolName, denyData) };
+  }
+  if (frame.id !== undefined && frame.id !== null) {
+    pending.set(frame.id, { toolName, startedAt });
+  }
+  return { forwardLine: raw, deniedLine: null };
+}
+
 export function createProxy(opts: ProxyOptions) {
   const engine    = opts.policy ? new PolicyEngine(opts.policy) : null;
   const sessionId = opts.sessionId ?? randomUUID();
-  const pending   = new Map<unknown, { toolName: string; startedAt: number }>();
+  const pending   = new Map<unknown, PendingCall>();
+  let toolsListDriftDetected = false;
+
+  const blockOnDrift = (): boolean =>
+    Boolean(opts.blockToolsListDrift && toolsListDriftDetected);
 
   /** Intercepts stdin data heading to the MCP server. Returns forwarded bytes and denied responses. */
   function interceptRequest(data: Buffer | Uint8Array): { forward: Buffer; denied: string[] } {
-    if (!engine) return { forward: Buffer.from(data), denied: [] };
-
     const frames = parseFrames(data);
     const forward: string[] = [];
     const denied:  string[] = [];
 
     for (const frame of frames) {
       const raw = JSON.stringify(frame) + "\n";
-      if (frame.method !== "tools/call") {
+
+      if (frame.method === "tools/call" && blockOnDrift()) {
+        const params = isRecord(frame.params) ? frame.params : {};
+        const toolName = readString(params, "name") ?? "";
+        denied.push(toolsListDriftDenyFrame(frame.id));
+        recordDeniedToolCall(opts, sessionId, toolName, Date.now(), "mcp.toolsListDrift");
+        continue;
+      }
+
+      if (!engine || frame.method !== "tools/call") {
         forward.push(raw);
         continue;
       }
 
-      const params = isRecord(frame.params) ? frame.params : {};
-      const toolName = readString(params, "name") ?? "";
-      const startedAt = Date.now();
-      const checkResult = engine.checkTool(opts.serverName, toolName);
-
-      if (checkResult.result === "deny") {
-        const denyData = buildDenyData(checkResult.matchedRule ?? "unknown");
-        denied.push(denyFrame(frame.id, toolName, denyData));
-        recordDeniedToolCall(opts, sessionId, toolName, startedAt, checkResult.matchedRule);
-        continue;
-      }
-
-      forward.push(raw);
-      if (frame.id !== undefined && frame.id !== null) {
-        pending.set(frame.id, { toolName, startedAt });
-      }
+      const routed = handlePolicyToolCall(frame, engine, opts, sessionId, pending);
+      if (routed.deniedLine) denied.push(routed.deniedLine);
+      else if (routed.forwardLine) forward.push(routed.forwardLine);
     }
 
     return {
@@ -136,10 +181,29 @@ export function createProxy(opts: ProxyOptions) {
     };
   }
 
+  function processToolsListFrame(frame: JsonRpcFrame): string | null {
+    if (!isToolsListResultFrame(frame) || opts.toolsListPinHash === undefined) {
+      return null;
+    }
+    const tools = extractToolsFromListResult(frame.result);
+    const hash = hashToolsList(tools);
+    if (hash === opts.toolsListPinHash) return null;
+    toolsListDriftDetected = true;
+    if (!opts.blockToolsListDrift) return null;
+    return toolsListDriftDenyFrame(frame.id);
+  }
+
   /** Intercepts stdout data from the MCP server. Records allowed calls and passes bytes through. */
   function interceptResponse(data: Buffer | Uint8Array): Buffer {
     const frames = parseFrames(data);
+    const out: string[] = [];
     for (const frame of frames) {
+      const driftDeny = processToolsListFrame(frame);
+      if (driftDeny !== null) {
+        out.push(driftDeny);
+        continue;
+      }
+
       if (frame.id !== undefined && frame.id !== null && pending.has(frame.id)) {
         const pendingCall = pending.get(frame.id);
         if (pendingCall === undefined) continue;
@@ -147,8 +211,9 @@ export function createProxy(opts: ProxyOptions) {
         pending.delete(frame.id);
         recordAllowed(toolName, startedAt);
       }
+      out.push(JSON.stringify(frame) + "\n");
     }
-    return Buffer.from(data);
+    return Buffer.from(out.join(""));
   }
 
   /** Call after receiving a successful tool response to record in audit. */

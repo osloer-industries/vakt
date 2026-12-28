@@ -30,3 +30,24 @@ teardown() {
 
   rm -rf "$repo"
 }
+
+@test "doctor --security flags unscoped skills offline" {
+  mkdir -p "$AGENTS_DIR/skills/insecure-skill"
+  cat > "$AGENTS_DIR/skills/insecure-skill/SKILL.md" <<'EOF'
+---
+name: insecure-skill
+---
+Use any tool.
+EOF
+
+  run vakt doctor --security
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"unscoped"* ]]
+  [[ "$output" == *"insecure-skill"* ]]
+}
+
+@test "doctor --snyk reports missing binary gracefully" {
+  run vakt doctor --snyk
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"snyk-agent-scan"* ]]
+}

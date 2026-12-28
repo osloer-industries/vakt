@@ -1,5 +1,6 @@
 import type { Command } from "commander";
-import { loadMcpConfig, loadAgentConfig } from "../lib/config";
+import { AGENTS_DIR, loadMcpConfig, loadAgentConfig } from "../lib/config";
+import { getServerPin, loadMcpToolsPins } from "../lib/mcp-tools-pins";
 import { loadPolicy } from "../lib/policy";
 import { AuditStore } from "../lib/audit";
 import { initOtel, shutdownOtel } from "../lib/otel";
@@ -41,10 +42,16 @@ export function registerProxy(program: Command): void {
       await initOtel(agentConfig.otel?.endpoint);
 
       const provider = process.env["VAKT_PROVIDER"];
+      const pins = loadMcpToolsPins(AGENTS_DIR);
+      const pin = getServerPin(pins, serverName);
+      const blockToolsListDrift = policy?.mcp?.blockToolsListDrift ?? false;
+
       const proxy = createProxy({
         serverName, policy, store,
         sessionId: randomUUID(),
         ...(provider === undefined ? {} : { provider }),
+        ...(pin === undefined ? {} : { toolsListPinHash: pin.hash }),
+        blockToolsListDrift,
       });
 
       const proc = Bun.spawn(

@@ -29,20 +29,30 @@ const PlatformStringArrayMapSchema = z.object({
 
 // ── MCP servers ──────────────────────────────────────────────────────────────
 
+const McpServerProvenanceSchema = z.object({
+  /** Official MCP registry server id when installed via `vakt add-server <registry-id>`. */
+  registry: z.string().optional(),
+  version: z.string().optional(),
+  verified: z.boolean().optional(),
+  verifiedAt: z.string().optional(),
+  verifiedBy: z.string().optional(),
+  verificationFailed: z.string().optional(),
+});
+
 export const StdioServerSchema = z.object({
   command: z.string(),
   args: z.array(z.string()).optional(),
   env: z.record(z.string(), z.string()).optional(),
   cwd: z.string().optional(),
   global: z.boolean().default(false),
-});
+}).extend(McpServerProvenanceSchema.shape);
 
 export const HttpServerSchema = z.object({
   transport: z.literal("http"),
   url: z.url(),
   headers: z.record(z.string(), z.string()).optional(),
   global: z.boolean().default(false),
-});
+}).extend(McpServerProvenanceSchema.shape);
 
 export const McpServerSchema = z.union([StdioServerSchema, HttpServerSchema]);
 
@@ -221,6 +231,10 @@ export const AgentConfigSchema = z.object({
   skills: z.object({
     registry: SkillsRegistryConfigSchema.optional(),
   }).optional(),
+  mcp: z.object({
+    /** When set, doctor --security flags servers whose registry id is not listed here. */
+    approvedRegistryIds: z.array(z.string()).min(1).optional(),
+  }).optional(),
   modelRouter: z.object({
     port: z.number().default(4000),
     backends: z.record(
@@ -322,10 +336,13 @@ export type McpServer = z.infer<typeof McpServerSchema>;
 export type McpConfig = z.infer<typeof McpConfigSchema>;
 type AgentConfigParsed = z.infer<typeof AgentConfigSchema>;
 
-export type AgentConfig = Omit<AgentConfigParsed, "remote" | "skills"> & {
+export type AgentConfig = Omit<AgentConfigParsed, "remote" | "skills" | "mcp"> & {
   remote?: RemoteConfig;
   skills?: {
     registry?: SkillsRegistryConfig;
+  };
+  mcp?: {
+    approvedRegistryIds?: string[];
   };
 };
 export type ModelRouter = z.infer<typeof AgentConfigSchema>["modelRouter"];
@@ -423,6 +440,10 @@ export const PolicySchema = z.object({
   tools: z.object({
     allow: z.array(ToolPermissionSchema).optional(),
     deny:  z.array(ToolPermissionSchema).optional(),
+  }).optional(),
+  mcp: z.object({
+    /** When true, the MCP proxy blocks tools/list drift and subsequent tool calls after drift. */
+    blockToolsListDrift: z.boolean().default(false),
   }).optional(),
   skills: z.object({
     /**
@@ -606,8 +627,31 @@ export const ClaudeSettingsForPolicyHooksSchema = z
 
 export type ClaudeSettingsForPolicyHooks = z.infer<typeof ClaudeSettingsForPolicyHooksSchema>;
 
+export const McpToolPinSnapshotSchema = z.object({
+  name: z.string(),
+  description: z.string().optional(),
+  inputSchema: z.unknown().optional(),
+});
+
+export const McpToolsPinEntrySchema = z.object({
+  hash: z.string().min(64).max(64),
+  pinnedAt: z.string(),
+  tools: z.array(McpToolPinSnapshotSchema),
+});
+
+export const McpToolsPinsFileSchema = z.object({
+  version: z.literal(1),
+  servers: z.record(z.string(), McpToolsPinEntrySchema),
+});
+
+export type McpToolPinSnapshot = z.infer<typeof McpToolPinSnapshotSchema>;
+export type McpToolsPinEntry = z.infer<typeof McpToolsPinEntrySchema>;
+export type McpToolsPinsFile = z.infer<typeof McpToolsPinsFileSchema>;
+
 export const DoctorCommandOptionsSchema = z.object({
   strict: z.boolean().optional(),
+  security: z.boolean().optional(),
+  snyk: z.boolean().optional(),
 });
 
 export type DoctorCommandOptions = z.infer<typeof DoctorCommandOptionsSchema>;

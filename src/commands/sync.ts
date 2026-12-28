@@ -23,6 +23,7 @@ import {
   type ResolvedConfig,
 } from "../lib/resolver";
 import { fetchRemotePolicy, fetchRemoteMcpConfig, mergeRemoteMcp } from "../lib/remote";
+import { pinMcpToolsOnSync } from "../lib/mcp-sync-pins";
 import {
   type AgentConfig,
   type McpConfig,
@@ -562,6 +563,27 @@ function parseSyncOpts(opts: {
   };
 }
 
+function printToolsListPinSync(agentsDir: string, mcpConfig: McpConfig): void {
+  console.log(`\n${bold("── MCP tools/list pinning ─────────────────────────────────────")}`);
+  const pinResult = pinMcpToolsOnSync(agentsDir, mcpConfig);
+  for (const name of pinResult.pinned) ok(`pinned tools/list for ${name}`);
+  for (const skip of pinResult.skipped) warn(`${skip.name}: ${skip.reason}`);
+}
+
+async function syncMcpAndPin(
+  syncOpts: SyncOpts,
+  enabledProviders: Provider[],
+  userConfig: AgentConfig,
+  mcpConfig: McpConfig,
+  agentsDir: string,
+): Promise<void> {
+  if (syncOpts.skillsOnly) return;
+  const configToSync = syncOpts.all ? mcpConfig : filterGlobal(mcpConfig);
+  const { resolved, allMissing } = await resolveAll(configToSync, userConfig.paths);
+  await syncMcpServers(enabledProviders, resolved, allMissing, syncOpts.withProxy, syncOpts.dryRun);
+  if (!syncOpts.dryRun) printToolsListPinSync(agentsDir, mcpConfig);
+}
+
 async function runSyncCommand(syncOpts: SyncOpts): Promise<void> {
   const agentsDir = AGENTS_DIR;
   const userConfig = loadAgentConfig();
@@ -594,11 +616,7 @@ async function runSyncCommand(syncOpts: SyncOpts): Promise<void> {
     .map((id) => allProviders[id])
     .filter((p): p is Provider => p !== undefined);
 
-  if (!syncOpts.skillsOnly) {
-    const configToSync = syncOpts.all ? mcpConfig : filterGlobal(mcpConfig);
-    const { resolved, allMissing } = await resolveAll(configToSync, userConfig.paths);
-    await syncMcpServers(enabledProviders, resolved, allMissing, syncOpts.withProxy, syncOpts.dryRun);
-  }
+  await syncMcpAndPin(syncOpts, enabledProviders, userConfig, mcpConfig, agentsDir);
 
   syncPermissions(enabledProviders, policy, syncOpts.dryRun);
 
