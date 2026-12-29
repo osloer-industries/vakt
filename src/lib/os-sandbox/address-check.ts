@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { ipv4OctetsFromDecimalValue } from "./outbound-ipv4-encodings";
 
 const IPV4_DOTTED_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
@@ -42,10 +43,6 @@ export function isBlockedIpv4Octets(a: number, b: number, _c: number, _d: number
   return false;
 }
 
-function ipv4OctetsBlocked(a: number, b: number, c: number, d: number): boolean {
-  return isBlockedIpv4Octets(a, b, c, d);
-}
-
 export function stripOptionalIpv6Brackets(rawHost: string): string {
   const host = rawHost.trim().toLowerCase();
   if (host.startsWith("[") && host.endsWith("]")) {
@@ -69,32 +66,19 @@ function parseDottedIpv4(host: string, parseOctet: (part: string) => number): { 
   }
 }
 
-function parseHexDottedIpv4(host: string): { a: number; b: number; c: number; d: number } | null {
+function parseDottedIpv4WithOctetParts(
+  host: string,
+  partPattern: RegExp,
+  parseOctet: (part: string) => number,
+): { a: number; b: number; c: number; d: number } | null {
   const parts = host.split(".");
-  if (parts.length !== 4) return null;
-  if (!parts.every((p) => /^0x[0-9a-f]{1,2}$/i.test(p))) return null;
+  if (parts.length !== 4 || !parts.every((p) => partPattern.test(p))) return null;
   try {
     return {
-      a: octetHex(parts[0] ?? ""),
-      b: octetHex(parts[1] ?? ""),
-      c: octetHex(parts[2] ?? ""),
-      d: octetHex(parts[3] ?? ""),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function parseOctalDottedIpv4(host: string): { a: number; b: number; c: number; d: number } | null {
-  const parts = host.split(".");
-  if (parts.length !== 4) return null;
-  if (!parts.every((p) => /^[0-7]+$/.test(p))) return null;
-  try {
-    return {
-      a: octetOctal(parts[0] ?? ""),
-      b: octetOctal(parts[1] ?? ""),
-      c: octetOctal(parts[2] ?? ""),
-      d: octetOctal(parts[3] ?? ""),
+      a: parseOctet(parts[0] ?? ""),
+      b: parseOctet(parts[1] ?? ""),
+      c: parseOctet(parts[2] ?? ""),
+      d: parseOctet(parts[3] ?? ""),
     };
   } catch {
     return null;
@@ -151,12 +135,7 @@ function parseDecimalIpv4(host: string): { a: number; b: number; c: number; d: n
   if (!/^\d+$/.test(host)) return null;
   const value = Number(host);
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) return null;
-  return {
-    a: (value >>> 24) & 0xff,
-    b: (value >>> 16) & 0xff,
-    c: (value >>> 8) & 0xff,
-    d: value & 0xff,
-  };
+  return ipv4OctetsFromDecimalValue(value);
 }
 
 function parseIpv4OctetsFromHost(host: string): { a: number; b: number; c: number; d: number } | null {
@@ -166,9 +145,9 @@ function parseIpv4OctetsFromHost(host: string): { a: number; b: number; c: numbe
   }
   const decimalForm = parseDecimalIpv4(unbracketed);
   if (decimalForm) return decimalForm;
-  const hexDotted = parseHexDottedIpv4(unbracketed);
+  const hexDotted = parseDottedIpv4WithOctetParts(unbracketed, /^0x[0-9a-f]{1,2}$/i, octetHex);
   if (hexDotted) return hexDotted;
-  const octalDotted = parseOctalDottedIpv4(unbracketed);
+  const octalDotted = parseDottedIpv4WithOctetParts(unbracketed, /^[0-7]+$/, octetOctal);
   if (octalDotted) return octalDotted;
   const decimalDotted = parseDottedIpv4(unbracketed, octetDecimal);
   if (decimalDotted) return decimalDotted;
@@ -191,7 +170,7 @@ export function isRestrictedOutboundConnectHost(rawHost: string): boolean {
   }
   const octets = parseIpv4OctetsFromHost(unbracketed);
   if (octets) {
-    return ipv4OctetsBlocked(octets.a, octets.b, octets.c, octets.d);
+    return isBlockedIpv4Octets(octets.a, octets.b, octets.c, octets.d);
   }
   return false;
 }
@@ -207,7 +186,7 @@ export function parseAllowedIpv4Octets(rawHost: string): { a: number; b: number;
   if (!octets) {
     throw new Error("vakt: invalid ipv4");
   }
-  if (ipv4OctetsBlocked(octets.a, octets.b, octets.c, octets.d)) {
+  if (isBlockedIpv4Octets(octets.a, octets.b, octets.c, octets.d)) {
     throw new Error("vakt: blocked outbound IP");
   }
   return octets;

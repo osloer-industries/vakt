@@ -4,6 +4,15 @@ export function ipv4ToDecimalValue(a: number, b: number, c: number, d: number): 
   return ((a * 256 + b) * 256 + c) * 256 + d;
 }
 
+export function ipv4OctetsFromDecimalValue(value: number): { a: number; b: number; c: number; d: number } {
+  return {
+    a: (value >>> 24) & 0xff,
+    b: (value >>> 16) & 0xff,
+    c: (value >>> 8) & 0xff,
+    d: value & 0xff,
+  };
+}
+
 export function formatIpv4Dotted(a: number, b: number, c: number, d: number): string {
   return `${String(a)}.${String(b)}.${String(c)}.${String(d)}`;
 }
