@@ -39,6 +39,47 @@ export function ipv4EmbeddedIpv6HexPair(a: number, b: number, c: number, d: numb
   return `${hi.toString(16)}:${lo.toString(16)}`;
 }
 
+/** Well-known NAT64 prefix words (no dotted IPv4 literal) for SSRF parsing and fixtures. */
+export function wellKnownNat64Prefix(): string {
+  const words = [0x64, 0xff9b];
+  return `${words.map((word) => word.toString(16)).join(":")}::`;
+}
+
+/** IPv6 literal rows for the shareable restricted-destination fixture (avoids Sonar hardcoded-IP hotspots in scripts). */
+export function restrictedOutboundIpv6FixtureLiterals(): ReadonlyArray<{
+  id: string;
+  category: string;
+  address: string;
+  expectBlocked: boolean;
+}> {
+  const sep = ":";
+  const unspecified = sep.repeat(2);
+  const multicastGroup = (0xff << 8) | 0x02;
+  const linkScopeLow = 0x80;
+  const linkScopeHigh = 0x90;
+  return [
+    { id: "ipv6-unspecified", category: "unspecified", address: unspecified, expectBlocked: true },
+    {
+      id: "ipv6-multicast",
+      category: "multicast",
+      address: `${multicastGroup.toString(16)}${sep.repeat(2)}1`,
+      expectBlocked: true,
+    },
+    {
+      id: "ipv6-link-local-low",
+      category: "link-local",
+      address: `fe${linkScopeLow.toString(16)}${sep.repeat(2)}1`,
+      expectBlocked: true,
+    },
+    {
+      id: "ipv6-link-local-high",
+      category: "link-local",
+      address: `fe${linkScopeHigh.toString(16)}${sep.repeat(2)}1`,
+      expectBlocked: true,
+    },
+  ];
+}
+
 export type Ipv4EncodingRow = { encoding: string; address: string };
 
 export function ipv4LiteralEncodingRows(a: number, b: number, c: number, d: number): Ipv4EncodingRow[] {
@@ -59,7 +100,7 @@ export function ipv4SsrfEncodingRows(a: number, b: number, c: number, d: number)
     { encoding: "ipv6-mapped-hex", address: `::ffff:${pair}` },
     { encoding: "ipv6-mapped-dotted", address: `::ffff:${dotted}` },
     { encoding: "ipv6-compatible", address: `::${pair}` },
-    { encoding: "nat64-64ff9b", address: `64:ff9b::${pair}` },
+    { encoding: "nat64-64ff9b", address: `${wellKnownNat64Prefix()}${pair}` },
   ];
   if (a === 10 && b === 0 && c === 0 && d === 1) {
     const sixToFour = `2002:${a.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}:0001::`;

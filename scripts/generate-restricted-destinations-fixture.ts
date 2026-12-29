@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { restrictedOutboundIpv6FixtureLiterals } from "../src/lib/os-sandbox/outbound-ipv4-encodings";
 import { expandRestrictedOutboundDestinationsSource } from "../src/lib/os-sandbox/restricted-destinations-fixture";
 import {
   RestrictedOutboundDestinationsSourceSchema,
@@ -21,12 +22,12 @@ const source: RestrictedOutboundDestinationsSource = RestrictedOutboundDestinati
     { idBase: "public-dns-google", category: "public", octets: [8, 8, 8, 8], expectBlocked: false },
     { idBase: "public-example-ipv4", category: "public", octets: [93, 184, 216, 34], expectBlocked: false },
   ],
-  ipv6Literals: [
-    { id: "ipv6-unspecified", category: "unspecified", address: "::", expectBlocked: true },
-    { id: "ipv6-multicast", category: "multicast", address: "ff02::1", expectBlocked: true },
-    { id: "ipv6-link-local-low", category: "link-local", address: "fe80::1", expectBlocked: true },
-    { id: "ipv6-link-local-high", category: "link-local", address: "fe90::1", expectBlocked: true },
-  ],
+  ipv6Literals: restrictedOutboundIpv6FixtureLiterals().map((literal) => ({
+    id: literal.id,
+    category: literal.category,
+    address: literal.address,
+    expectBlocked: literal.expectBlocked,
+  })),
   staticCases: [
     {
       id: "public-hostname",

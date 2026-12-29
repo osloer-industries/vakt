@@ -15,6 +15,12 @@ function listenAddressInfo(
   return addr;
 }
 
+function closeTcpServer(server: ReturnType<typeof createServer>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.close((err) => (err ? reject(err) : resolve()));
+  });
+}
+
 function parseConnectTarget(line: string): { host: string; port: number } | null {
   const bracketed = /^CONNECT \[([^\]]+)\]:(\d+)/i.exec(line);
   if (bracketed?.[1] && bracketed[2]) {
@@ -105,9 +111,7 @@ export function startAllowlistNetworkProxy(opts: {
       const port = info.port;
       resolvePromise({
         port,
-        close: () => new Promise((res, rej) => {
-          server.close((err) => (err ? rej(err) : res()));
-        }),
+        close: () => closeTcpServer(server),
       });
     });
   });

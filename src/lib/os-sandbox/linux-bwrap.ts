@@ -75,8 +75,7 @@ export function buildLinuxBwrapArgv(opts: {
     }
   }
 
-  argv.push("--");
-  argv.push(opts.command, ...opts.args);
+  argv.push("--", opts.command, ...opts.args);
 
   return { argv };
 }

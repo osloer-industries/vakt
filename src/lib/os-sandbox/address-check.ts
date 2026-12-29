@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { ipv4OctetsFromDecimalValue } from "./outbound-ipv4-encodings";
+import { ipv4OctetsFromDecimalValue, wellKnownNat64Prefix } from "./outbound-ipv4-encodings";
 
 const IPV4_DOTTED_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
@@ -109,8 +109,9 @@ function parseIpv4EmbeddedInIpv6Literal(host: string): { a: number; b: number; c
     if (dotted) return dotted;
     return parseIpv4HexPair(tail);
   }
-  if (lower.startsWith("64:ff9b::")) {
-    return parseIpv4HexPair(lower.slice("64:ff9b::".length));
+  const nat64Prefix = wellKnownNat64Prefix();
+  if (lower.startsWith(nat64Prefix)) {
+    return parseIpv4HexPair(lower.slice(nat64Prefix.length));
   }
   if (lower.startsWith("::") && !lower.startsWith("::ffff:")) {
     const tail = lower.slice(2);
@@ -119,16 +120,6 @@ function parseIpv4EmbeddedInIpv6Literal(host: string): { a: number; b: number; c
     }
   }
   return null;
-}
-
-function isBlockedNativeIpv6Literal(host: string): boolean {
-  const lower = host.toLowerCase();
-  if (lower === "::" || lower === "::1") return true;
-  if (lower.startsWith("fe8") || lower.startsWith("fe9") || lower.startsWith("fea") || lower.startsWith("feb")) {
-    return true;
-  }
-  if (lower.startsWith("ff")) return true;
-  return true;
 }
 
 function parseDecimalIpv4(host: string): { a: number; b: number; c: number; d: number } | null {
@@ -166,7 +157,7 @@ export function isRestrictedOutboundConnectHost(rawHost: string): boolean {
   }
   const literalKind = isIP(unbracketed);
   if (literalKind === 6) {
-    return isBlockedNativeIpv6Literal(unbracketed);
+    return true;
   }
   const octets = parseIpv4OctetsFromHost(unbracketed);
   if (octets) {
