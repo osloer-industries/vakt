@@ -5,6 +5,10 @@ import {
   isRestrictedOutboundConnectHost,
   parseAllowedIpv4Octets,
 } from "./address-check";
+import {
+  ipv4LiteralEncodingAddresses,
+  ipv4SsrfEncodingAddresses,
+} from "./outbound-ipv4-encodings";
 import { loadRestrictedOutboundDestinationsFixture } from "./restricted-destinations-fixture";
 
 const GENERATED_CASE_CAP = 8;
@@ -18,34 +22,6 @@ function mulberry32(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 0x1_0000_0000;
   };
-}
-
-function ipv4ToDecimal(a: number, b: number, c: number, d: number): string {
-  return String(((a * 256 + b) * 256 + c) * 256 + d);
-}
-
-function ipv4HexPair(a: number, b: number, c: number, d: number): string {
-  const hi = (a << 8) | b;
-  const lo = (c << 8) | d;
-  return `${hi.toString(16)}:${lo.toString(16)}`;
-}
-
-function ipv4LiteralEncodings(a: number, b: number, c: number, d: number): string[] {
-  const dotted = `${String(a)}.${String(b)}.${String(c)}.${String(d)}`;
-  const octal = [a, b, c, d].map((o) => o.toString(8).padStart(3, "0")).join(".");
-  const hex = [a, b, c, d].map((o) => `0x${o.toString(16)}`).join(".");
-  return [dotted, ipv4ToDecimal(a, b, c, d), octal, hex];
-}
-
-function allEncodingsForOctets(a: number, b: number, c: number, d: number): string[] {
-  const dotted = `${String(a)}.${String(b)}.${String(c)}.${String(d)}`;
-  return [
-    ...ipv4LiteralEncodings(a, b, c, d),
-    `::ffff:${ipv4HexPair(a, b, c, d)}`,
-    `::ffff:${dotted}`,
-    `::${ipv4HexPair(a, b, c, d)}`,
-    `64:ff9b::${ipv4HexPair(a, b, c, d)}`,
-  ];
 }
 
 type OctetSampler = (rng: () => number) => { a: number; b: number; c: number; d: number };
@@ -62,15 +38,15 @@ const blockedOctetSamplers: OctetSampler[] = [
 
 describe("isBlockedIpv4Octets", () => {
   test("blocks RFC1918, loopback, metadata, CGNAT, and unspecified", () => {
-    expect(isBlockedIpv4Octets(10, 0, 0, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(127, 0, 0, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(169, 254, 1, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(172, 16, 0, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(192, 168, 0, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(100, 64, 0, 1, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(100, 127, 255, 255, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(0, 0, 0, 0, 0)).toBe(true);
-    expect(isBlockedIpv4Octets(8, 8, 8, 8, 0)).toBe(false);
+    expect(isBlockedIpv4Octets(10, 0, 0, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(127, 0, 0, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(169, 254, 1, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(172, 16, 0, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(192, 168, 0, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(100, 64, 0, 1)).toBe(true);
+    expect(isBlockedIpv4Octets(100, 127, 255, 255)).toBe(true);
+    expect(isBlockedIpv4Octets(0, 0, 0, 0)).toBe(true);
+    expect(isBlockedIpv4Octets(8, 8, 8, 8)).toBe(false);
   });
 });
 
@@ -108,7 +84,7 @@ describe("restricted outbound destination fixture", () => {
     for (const sample of blockedOctetSamplers) {
       for (let i = 0; i < GENERATED_CASE_CAP; i += 1) {
         const { a, b, c, d } = sample(rng);
-        for (const address of allEncodingsForOctets(a, b, c, d)) {
+        for (const address of ipv4SsrfEncodingAddresses(a, b, c, d)) {
           expect(isRestrictedOutboundConnectHost(address)).toBe(true);
         }
       }
@@ -129,7 +105,7 @@ describe("restricted outbound destination fixture", () => {
       if (isBlockedIpv4Octets(a, b, c, d)) {
         continue;
       }
-      for (const address of ipv4LiteralEncodings(a, b, c, d)) {
+      for (const address of ipv4LiteralEncodingAddresses(a, b, c, d)) {
         expect(isRestrictedOutboundConnectHost(address)).toBe(false);
       }
     }

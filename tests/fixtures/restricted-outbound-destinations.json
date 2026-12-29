@@ -491,7 +491,7 @@
       "expectBlocked": true
     },
     {
-      "id": "public-dns-google",
+      "id": "public-dns-google-ipv4-dotted",
       "category": "public",
       "canonical": "8.8.8.8",
       "encoding": "ipv4-dotted",
@@ -499,7 +499,63 @@
       "expectBlocked": false
     },
     {
-      "id": "public-example-ipv4",
+      "id": "public-dns-google-ipv4-decimal",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv4-decimal",
+      "address": "134744072",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-ipv4-octal-dotted",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv4-octal-dotted",
+      "address": "010.010.010.010",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-ipv4-hex-dotted",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv4-hex-dotted",
+      "address": "0x8.0x8.0x8.0x8",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-ipv6-mapped-hex",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv6-mapped-hex",
+      "address": "::ffff:808:808",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-ipv6-mapped-dotted",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv6-mapped-dotted",
+      "address": "::ffff:8.8.8.8",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-ipv6-compatible",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "ipv6-compatible",
+      "address": "::808:808",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-dns-google-nat64-64ff9b",
+      "category": "public",
+      "canonical": "8.8.8.8",
+      "encoding": "nat64-64ff9b",
+      "address": "64:ff9b::808:808",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv4-dotted",
       "category": "public",
       "canonical": "93.184.216.34",
       "encoding": "ipv4-dotted",
@@ -507,10 +563,66 @@
       "expectBlocked": false
     },
     {
+      "id": "public-example-ipv4-ipv4-decimal",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv4-decimal",
+      "address": "1572395042",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv4-octal-dotted",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv4-octal-dotted",
+      "address": "135.270.330.042",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv4-hex-dotted",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv4-hex-dotted",
+      "address": "0x5d.0xb8.0xd8.0x22",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv6-mapped-hex",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv6-mapped-hex",
+      "address": "::ffff:5db8:d822",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv6-mapped-dotted",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv6-mapped-dotted",
+      "address": "::ffff:93.184.216.34",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-ipv6-compatible",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "ipv6-compatible",
+      "address": "::5db8:d822",
+      "expectBlocked": false
+    },
+    {
+      "id": "public-example-ipv4-nat64-64ff9b",
+      "category": "public",
+      "canonical": "93.184.216.34",
+      "encoding": "nat64-64ff9b",
+      "address": "64:ff9b::5db8:d822",
+      "expectBlocked": false
+    },
+    {
       "id": "public-hostname",
       "category": "public",
       "canonical": "example.com",
-      "encoding": "ipv4-dotted",
+      "encoding": "hostname",
       "address": "example.com",
       "expectBlocked": false
     }

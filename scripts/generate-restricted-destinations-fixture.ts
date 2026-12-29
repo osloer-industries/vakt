@@ -1,24 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ipv4SsrfEncodingRows } from "../src/lib/os-sandbox/outbound-ipv4-encodings";
 import type { RestrictedOutboundDestinationsFixture } from "../src/lib/schemas";
-
-function ipv4ToDecimal(a: number, b: number, c: number, d: number): number {
-  return ((a * 256 + b) * 256 + c) * 256 + d;
-}
-
-function octalOctet(n: number): string {
-  return n.toString(8).padStart(3, "0");
-}
-
-function hexOctet(n: number): string {
-  return `0x${n.toString(16)}`;
-}
-
-function ipv4HexPair(a: number, b: number, c: number, d: number): string {
-  const hi = (a << 8) | b;
-  const lo = (c << 8) | d;
-  return `${hi.toString(16)}:${lo.toString(16)}`;
-}
 
 function ipv6Unspecified(): string {
   return [":", ":"].join("");
@@ -30,10 +13,6 @@ function ipv6MulticastAllNodes(): string {
 
 function ipv6LinkLocal(secondHexByte: number): string {
   return `fe${secondHexByte.toString(16).padStart(2, "0")}::1`;
-}
-
-function sixToFourPrefix(a: number, b: number): string {
-  return `2002:${a.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}:0001::`;
 }
 
 const cases: RestrictedOutboundDestinationsFixture["cases"] = [];
@@ -49,28 +28,7 @@ function addIpv4Family(opts: {
 }): void {
   const { idBase, category, a, b, c, d, expectBlocked } = opts;
   const canonical = `${String(a)}.${String(b)}.${String(c)}.${String(d)}`;
-  const dotted = canonical;
-  const decimal = String(ipv4ToDecimal(a, b, c, d));
-  const octal = `${octalOctet(a)}.${octalOctet(b)}.${octalOctet(c)}.${octalOctet(d)}`;
-  const hex = `${hexOctet(a)}.${hexOctet(b)}.${hexOctet(c)}.${hexOctet(d)}`;
-  const mapped = `::ffff:${ipv4HexPair(a, b, c, d)}`;
-  const mappedDotted = `::ffff:${dotted}`;
-  const compatible = `::${ipv4HexPair(a, b, c, d)}`;
-  const nat64 = `64:ff9b::${ipv4HexPair(a, b, c, d)}`;
-  const encodings: Array<[string, string]> = [
-    ["ipv4-dotted", dotted],
-    ["ipv4-decimal", decimal],
-    ["ipv4-octal-dotted", octal],
-    ["ipv4-hex-dotted", hex],
-    ["ipv6-mapped-hex", mapped],
-    ["ipv6-mapped-dotted", mappedDotted],
-    ["ipv6-compatible", compatible],
-    ["nat64-64ff9b", nat64],
-  ];
-  if (a === 10 && b === 0 && c === 0 && d === 1) {
-    encodings.push(["ipv6-6to4", sixToFourPrefix(a, b)]);
-  }
-  for (const [encoding, address] of encodings) {
+  for (const { encoding, address } of ipv4SsrfEncodingRows(a, b, c, d)) {
     cases.push({
       id: `${idBase}-${encoding}`,
       category,

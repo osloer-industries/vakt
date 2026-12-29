@@ -101,6 +101,52 @@ function parseOctalDottedIpv4(host: string): { a: number; b: number; c: number; 
   }
 }
 
+function parseIpv4HexPair(pair: string): { a: number; b: number; c: number; d: number } | null {
+  const m = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(pair);
+  if (!m) return null;
+  const hi = Number.parseInt(m[1] ?? "", 16);
+  const lo = Number.parseInt(m[2] ?? "", 16);
+  if (!Number.isFinite(hi) || !Number.isFinite(lo) || hi > 0xffff || lo > 0xffff) {
+    return null;
+  }
+  return {
+    a: (hi >>> 8) & 0xff,
+    b: hi & 0xff,
+    c: (lo >>> 8) & 0xff,
+    d: lo & 0xff,
+  };
+}
+
+function parseIpv4EmbeddedInIpv6Literal(host: string): { a: number; b: number; c: number; d: number } | null {
+  const lower = host.toLowerCase();
+  if (lower.startsWith("::ffff:")) {
+    const tail = lower.slice("::ffff:".length);
+    const dotted = parseDottedIpv4(tail, octetDecimal);
+    if (dotted) return dotted;
+    return parseIpv4HexPair(tail);
+  }
+  if (lower.startsWith("64:ff9b::")) {
+    return parseIpv4HexPair(lower.slice("64:ff9b::".length));
+  }
+  if (lower.startsWith("::") && !lower.startsWith("::ffff:")) {
+    const tail = lower.slice(2);
+    if (!tail.includes(".")) {
+      return parseIpv4HexPair(tail);
+    }
+  }
+  return null;
+}
+
+function isBlockedNativeIpv6Literal(host: string): boolean {
+  const lower = host.toLowerCase();
+  if (lower === "::" || lower === "::1") return true;
+  if (lower.startsWith("fe8") || lower.startsWith("fe9") || lower.startsWith("fea") || lower.startsWith("feb")) {
+    return true;
+  }
+  if (lower.startsWith("ff")) return true;
+  return true;
+}
+
 function parseDecimalIpv4(host: string): { a: number; b: number; c: number; d: number } | null {
   if (!/^\d+$/.test(host)) return null;
   const value = Number(host);
@@ -135,9 +181,13 @@ function parseIpv4OctetsFromHost(host: string): { a: number; b: number; c: numbe
  */
 export function isRestrictedOutboundConnectHost(rawHost: string): boolean {
   const unbracketed = stripOptionalIpv6Brackets(rawHost);
+  const embedded = parseIpv4EmbeddedInIpv6Literal(unbracketed);
+  if (embedded) {
+    return ipv4OctetsBlocked(embedded.a, embedded.b, embedded.c, embedded.d);
+  }
   const literalKind = isIP(unbracketed);
   if (literalKind === 6) {
-    return true;
+    return isBlockedNativeIpv6Literal(unbracketed);
   }
   const octets = parseIpv4OctetsFromHost(unbracketed);
   if (octets) {
