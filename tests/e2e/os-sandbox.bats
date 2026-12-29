@@ -46,6 +46,11 @@ EOF
   [ "$status" -eq 0 ]
 }
 
+@test "outbound address SSRF regression (unit suite)" {
+  run bun test src/lib/os-sandbox/address-check.test.ts
+  [ "$status" -eq 0 ]
+}
+
 @test "live os-sandbox enforcement (unit suite)" {
   if [[ "$(uname -s)" == "Linux" ]]; then
     skip_if_missing bwrap

@@ -665,6 +665,28 @@ export const JsonRpcFrameSchema = z.object({
 
 export type JsonRpcFrame = z.infer<typeof JsonRpcFrameSchema>;
 
+// ── Restricted outbound destination fixture (SSRF regression sharing) ───────────
+
+export const RestrictedOutboundDestinationCaseSchema = z.object({
+  id: z.string().min(1),
+  category: z.string().min(1),
+  canonical: z.string().min(1),
+  encoding: z.string().min(1),
+  address: z.string().min(1),
+  expectBlocked: z.boolean(),
+});
+
+export const RestrictedOutboundDestinationsFixtureSchema = z.object({
+  version: z.literal(1),
+  description: z.string().optional(),
+  cases: z.array(RestrictedOutboundDestinationCaseSchema).min(1),
+});
+
+export type RestrictedOutboundDestinationCase = z.infer<typeof RestrictedOutboundDestinationCaseSchema>;
+export type RestrictedOutboundDestinationsFixture = z.infer<
+  typeof RestrictedOutboundDestinationsFixtureSchema
+>;
+
 // ── NPM attestations (verify) ─────────────────────────────────────────────────
 
 export const NpmAttestationsResponseSchema = z.object({
