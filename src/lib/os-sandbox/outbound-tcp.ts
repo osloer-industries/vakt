@@ -3,6 +3,15 @@ import { connect, isIP, type Socket } from "node:net";
 import { isLoopbackHost, parseHttpsOutboundUrl } from "../safe-url";
 import { hostAllowedByList } from "./domain";
 
+/** Test-only DNS override so proxy integration tests never hit the public resolver. */
+export type OutboundHostnameResolver = (hostname: string) => Promise<string>;
+
+let outboundHostnameResolverOverride: OutboundHostnameResolver | undefined;
+
+export function setOutboundHostnameResolverForTests(resolver: OutboundHostnameResolver | undefined): void {
+  outboundHostnameResolverOverride = resolver;
+}
+
 const HOST_LABEL = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
 const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
@@ -81,8 +90,9 @@ function parseIpv4ConnectPlan(ip: string, port: number): OutboundTcpConnectPlan 
 }
 
 async function resolveHostnameToIp(hostname: string): Promise<string> {
-  const result = await lookup(hostname, { verbatim: true, family: 4 });
-  const address = result.address;
+  const address = outboundHostnameResolverOverride
+    ? await outboundHostnameResolverOverride(hostname)
+    : (await lookup(hostname, { verbatim: true, family: 4 })).address;
   if (isLoopbackHost(address) || isBlockedIpv6Literal(address)) {
     throw new Error("vakt: blocked outbound address");
   }

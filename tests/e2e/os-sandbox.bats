@@ -47,7 +47,7 @@ EOF
 }
 
 @test "outbound address SSRF regression (unit suite)" {
-  run bun test src/lib/os-sandbox/address-check.test.ts
+  run bun test src/lib/os-sandbox/address-check.test.ts src/lib/os-sandbox/network-proxy-ssrf.test.ts
   [ "$status" -eq 0 ]
 }
 
