@@ -79,7 +79,7 @@ function handleProxyClient(
       target,
       allow: opts.allow,
       deny: opts.deny,
-      onDeny: opts.onDeny,
+      ...(opts.onDeny === undefined ? {} : { onDeny: opts.onDeny }),
     });
   };
   client.on("data", onData);
