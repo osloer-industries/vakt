@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeAll, afterAll } from "bun:test";
+import { describe, test, expect, beforeAll, afterAll, beforeEach } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,8 +11,12 @@ import { AuditStore } from "../../src/lib/audit";
 import { resolveOsSandboxBinaries } from "../../src/lib/os-sandbox/deps";
 import { loadAgentConfig } from "../../src/lib/config";
 import { startAllowlistNetworkProxy } from "../../src/lib/os-sandbox/network-proxy";
-import { buildOutboundTcpConnectPlan } from "../../src/lib/os-sandbox/outbound-tcp";
+import { buildOutboundTcpConnectPlan, setOutboundHostnameResolverForTests } from "../../src/lib/os-sandbox/outbound-tcp";
 import { connect } from "node:net";
+
+beforeEach(() => {
+  setOutboundHostnameResolverForTests(undefined);
+});
 
 describe("os-sandbox domain allowlist", () => {
   test("matches wildcard suffix domains", () => {
