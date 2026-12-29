@@ -1,6 +1,10 @@
 import { createServer, type Socket } from "node:net";
 import type { AddressInfo } from "node:net";
-import { buildOutboundTcpConnectPlan, openOutboundTcpSocket } from "./outbound-tcp";
+import {
+  buildOutboundTcpConnectPlan,
+  materializeOutboundTcpConnectPlan,
+  openOutboundTcpSocket,
+} from "./outbound-tcp";
 
 export type NetworkDenyCallback = (detail: {
   host: string;
@@ -22,10 +26,17 @@ function listenAddressInfo(
 }
 
 function parseConnectTarget(line: string): { host: string; port: number } | null {
-  const m = /^CONNECT ([^:\s]+):(\d+)/i.exec(line);
-  if (!m) return null;
-  const host = m[1];
-  const port = Number(m[2]);
+  const bracketed = /^CONNECT \[([^\]]+)\]:(\d+)/i.exec(line);
+  if (bracketed?.[1] && bracketed[2]) {
+    const port = Number(bracketed[2]);
+    if (Number.isFinite(port)) {
+      return { host: bracketed[1], port };
+    }
+  }
+  const plain = /^CONNECT ([^:\s]+):(\d+)/i.exec(line);
+  if (!plain) return null;
+  const host = plain[1];
+  const port = Number(plain[2]);
   if (!host || !Number.isFinite(port)) return null;
   return { host, port };
 }
@@ -93,6 +104,7 @@ export function startAllowlistNetworkProxy(opts: {
           let tcpPlan;
           try {
             tcpPlan = await buildOutboundTcpConnectPlan(target.host, target.port, opts.allow, opts.deny);
+            tcpPlan = await materializeOutboundTcpConnectPlan(tcpPlan);
           } catch {
             deny(client, opts.onDeny, {
               host: target.host,
