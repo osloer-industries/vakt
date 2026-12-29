@@ -676,6 +676,34 @@ export const RestrictedOutboundDestinationCaseSchema = z.object({
   expectBlocked: z.boolean(),
 });
 
+export const RestrictedOutboundIpv4FamilySchema = z.object({
+  idBase: z.string().min(1),
+  category: z.string().min(1),
+  octets: z.tuple([
+    z.number().int().min(0).max(255),
+    z.number().int().min(0).max(255),
+    z.number().int().min(0).max(255),
+    z.number().int().min(0).max(255),
+  ]),
+  expectBlocked: z.boolean(),
+});
+
+export const RestrictedOutboundIpv6LiteralSchema = z.object({
+  id: z.string().min(1),
+  category: z.string().min(1),
+  address: z.string().min(1),
+  expectBlocked: z.boolean(),
+});
+
+/** Compact on-disk fixture; expand with `expandRestrictedOutboundDestinationsSource`. */
+export const RestrictedOutboundDestinationsSourceSchema = z.object({
+  version: z.literal(1),
+  description: z.string().optional(),
+  ipv4Families: z.array(RestrictedOutboundIpv4FamilySchema),
+  ipv6Literals: z.array(RestrictedOutboundIpv6LiteralSchema),
+  staticCases: z.array(RestrictedOutboundDestinationCaseSchema),
+});
+
 export const RestrictedOutboundDestinationsFixtureSchema = z.object({
   version: z.literal(1),
   description: z.string().optional(),
@@ -683,6 +711,10 @@ export const RestrictedOutboundDestinationsFixtureSchema = z.object({
 });
 
 export type RestrictedOutboundDestinationCase = z.infer<typeof RestrictedOutboundDestinationCaseSchema>;
+export type RestrictedOutboundIpv4Family = z.infer<typeof RestrictedOutboundIpv4FamilySchema>;
+export type RestrictedOutboundDestinationsSource = z.infer<
+  typeof RestrictedOutboundDestinationsSourceSchema
+>;
 export type RestrictedOutboundDestinationsFixture = z.infer<
   typeof RestrictedOutboundDestinationsFixtureSchema
 >;

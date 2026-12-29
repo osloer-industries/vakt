@@ -1,623 +1,134 @@
 {
   "version": 1,
   "description": "Outbound proxy must refuse these destination encodings (SSRF). Shareable with homeexchange-mcp and expat-onboarding-agent.",
-  "cases": [
+  "ipv4Families": [
     {
-      "id": "metadata-aws-ipv4-dotted",
+      "idBase": "metadata-aws",
       "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv4-dotted",
-      "address": "169.254.169.254",
+      "octets": [
+        169,
+        254,
+        169,
+        254
+      ],
       "expectBlocked": true
     },
     {
-      "id": "metadata-aws-ipv4-decimal",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv4-decimal",
-      "address": "2852039166",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-ipv4-octal-dotted",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv4-octal-dotted",
-      "address": "251.376.251.376",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-ipv4-hex-dotted",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0xa9.0xfe.0xa9.0xfe",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-ipv6-mapped-hex",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:a9fe:a9fe",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-ipv6-mapped-dotted",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:169.254.169.254",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-ipv6-compatible",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "ipv6-compatible",
-      "address": "::a9fe:a9fe",
-      "expectBlocked": true
-    },
-    {
-      "id": "metadata-aws-nat64-64ff9b",
-      "category": "link-local-metadata",
-      "canonical": "169.254.169.254",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::a9fe:a9fe",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv4-dotted",
+      "idBase": "loopback",
       "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv4-dotted",
-      "address": "127.0.0.1",
+      "octets": [
+        127,
+        0,
+        0,
+        1
+      ],
       "expectBlocked": true
     },
     {
-      "id": "loopback-ipv4-decimal",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv4-decimal",
-      "address": "2130706433",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv4-octal-dotted",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv4-octal-dotted",
-      "address": "177.000.000.001",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv4-hex-dotted",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0x7f.0x0.0x0.0x1",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv6-mapped-hex",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:7f00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv6-mapped-dotted",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:127.0.0.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-ipv6-compatible",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "ipv6-compatible",
-      "address": "::7f00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "loopback-nat64-64ff9b",
-      "category": "loopback",
-      "canonical": "127.0.0.1",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::7f00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-ipv4-dotted",
+      "idBase": "rfc1918-10",
       "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv4-dotted",
-      "address": "10.0.0.1",
+      "octets": [
+        10,
+        0,
+        0,
+        1
+      ],
       "expectBlocked": true
     },
     {
-      "id": "rfc1918-10-ipv4-decimal",
+      "idBase": "rfc1918-172",
       "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv4-decimal",
-      "address": "167772161",
+      "octets": [
+        172,
+        16,
+        0,
+        1
+      ],
       "expectBlocked": true
     },
     {
-      "id": "rfc1918-10-ipv4-octal-dotted",
+      "idBase": "rfc1918-192",
       "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv4-octal-dotted",
-      "address": "012.000.000.001",
+      "octets": [
+        192,
+        168,
+        1,
+        1
+      ],
       "expectBlocked": true
     },
     {
-      "id": "rfc1918-10-ipv4-hex-dotted",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0xa.0x0.0x0.0x1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-ipv6-mapped-hex",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:a00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-ipv6-mapped-dotted",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:10.0.0.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-ipv6-compatible",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv6-compatible",
-      "address": "::a00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-nat64-64ff9b",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::a00:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-10-ipv6-6to4",
-      "category": "rfc1918",
-      "canonical": "10.0.0.1",
-      "encoding": "ipv6-6to4",
-      "address": "2002:0a00:0001::",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv4-dotted",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv4-dotted",
-      "address": "172.16.0.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv4-decimal",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv4-decimal",
-      "address": "2886729729",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv4-octal-dotted",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv4-octal-dotted",
-      "address": "254.020.000.001",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv4-hex-dotted",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0xac.0x10.0x0.0x1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv6-mapped-hex",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:ac10:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv6-mapped-dotted",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:172.16.0.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-ipv6-compatible",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "ipv6-compatible",
-      "address": "::ac10:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-172-nat64-64ff9b",
-      "category": "rfc1918",
-      "canonical": "172.16.0.1",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::ac10:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv4-dotted",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv4-dotted",
-      "address": "192.168.1.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv4-decimal",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv4-decimal",
-      "address": "3232235777",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv4-octal-dotted",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv4-octal-dotted",
-      "address": "300.250.001.001",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv4-hex-dotted",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0xc0.0xa8.0x1.0x1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv6-mapped-hex",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:c0a8:101",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv6-mapped-dotted",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:192.168.1.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-ipv6-compatible",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "ipv6-compatible",
-      "address": "::c0a8:101",
-      "expectBlocked": true
-    },
-    {
-      "id": "rfc1918-192-nat64-64ff9b",
-      "category": "rfc1918",
-      "canonical": "192.168.1.1",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::c0a8:101",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv4-dotted",
+      "idBase": "cgnat-10064",
       "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv4-dotted",
-      "address": "100.64.0.1",
+      "octets": [
+        100,
+        64,
+        0,
+        1
+      ],
       "expectBlocked": true
     },
     {
-      "id": "cgnat-10064-ipv4-decimal",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv4-decimal",
-      "address": "1681915905",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv4-octal-dotted",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv4-octal-dotted",
-      "address": "144.100.000.001",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv4-hex-dotted",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0x64.0x40.0x0.0x1",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv6-mapped-hex",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:6440:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv6-mapped-dotted",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:100.64.0.1",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-ipv6-compatible",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "ipv6-compatible",
-      "address": "::6440:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "cgnat-10064-nat64-64ff9b",
-      "category": "cgnat",
-      "canonical": "100.64.0.1",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::6440:1",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-ipv4-dotted",
+      "idBase": "unspecified",
       "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv4-dotted",
-      "address": "0.0.0.0",
+      "octets": [
+        0,
+        0,
+        0,
+        0
+      ],
       "expectBlocked": true
     },
     {
-      "id": "unspecified-ipv4-decimal",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv4-decimal",
-      "address": "0",
-      "expectBlocked": true
+      "idBase": "public-dns-google",
+      "category": "public",
+      "octets": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "expectBlocked": false
     },
     {
-      "id": "unspecified-ipv4-octal-dotted",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv4-octal-dotted",
-      "address": "000.000.000.000",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-ipv4-hex-dotted",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0x0.0x0.0x0.0x0",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-ipv6-mapped-hex",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:0:0",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-ipv6-mapped-dotted",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:0.0.0.0",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-ipv6-compatible",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "ipv6-compatible",
-      "address": "::0:0",
-      "expectBlocked": true
-    },
-    {
-      "id": "unspecified-nat64-64ff9b",
-      "category": "unspecified",
-      "canonical": "0.0.0.0",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::0:0",
-      "expectBlocked": true
-    },
+      "idBase": "public-example-ipv4",
+      "category": "public",
+      "octets": [
+        93,
+        184,
+        216,
+        34
+      ],
+      "expectBlocked": false
+    }
+  ],
+  "ipv6Literals": [
     {
       "id": "ipv6-unspecified",
       "category": "unspecified",
-      "canonical": "::",
-      "encoding": "ipv6-literal",
       "address": "::",
       "expectBlocked": true
     },
     {
       "id": "ipv6-multicast",
       "category": "multicast",
-      "canonical": "ff02::1",
-      "encoding": "ipv6-literal",
       "address": "ff02::1",
       "expectBlocked": true
     },
     {
       "id": "ipv6-link-local-low",
       "category": "link-local",
-      "canonical": "fe80::1",
-      "encoding": "ipv6-literal",
       "address": "fe80::1",
       "expectBlocked": true
     },
     {
       "id": "ipv6-link-local-high",
       "category": "link-local",
-      "canonical": "fe90::1",
-      "encoding": "ipv6-literal",
       "address": "fe90::1",
       "expectBlocked": true
-    },
-    {
-      "id": "public-dns-google-ipv4-dotted",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv4-dotted",
-      "address": "8.8.8.8",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv4-decimal",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv4-decimal",
-      "address": "134744072",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv4-octal-dotted",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv4-octal-dotted",
-      "address": "010.010.010.010",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv4-hex-dotted",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0x8.0x8.0x8.0x8",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv6-mapped-hex",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:808:808",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv6-mapped-dotted",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:8.8.8.8",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-ipv6-compatible",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "ipv6-compatible",
-      "address": "::808:808",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-dns-google-nat64-64ff9b",
-      "category": "public",
-      "canonical": "8.8.8.8",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::808:808",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv4-dotted",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv4-dotted",
-      "address": "93.184.216.34",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv4-decimal",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv4-decimal",
-      "address": "1572395042",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv4-octal-dotted",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv4-octal-dotted",
-      "address": "135.270.330.042",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv4-hex-dotted",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv4-hex-dotted",
-      "address": "0x5d.0xb8.0xd8.0x22",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv6-mapped-hex",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv6-mapped-hex",
-      "address": "::ffff:5db8:d822",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv6-mapped-dotted",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv6-mapped-dotted",
-      "address": "::ffff:93.184.216.34",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-ipv6-compatible",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "ipv6-compatible",
-      "address": "::5db8:d822",
-      "expectBlocked": false
-    },
-    {
-      "id": "public-example-ipv4-nat64-64ff9b",
-      "category": "public",
-      "canonical": "93.184.216.34",
-      "encoding": "nat64-64ff9b",
-      "address": "64:ff9b::5db8:d822",
-      "expectBlocked": false
-    },
+    }
+  ],
+  "staticCases": [
     {
       "id": "public-hostname",
       "category": "public",
