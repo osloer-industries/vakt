@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeAll, afterAll } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test, afterAll } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +11,10 @@ import { AuditStore } from "../../src/lib/audit";
 import { resolveOsSandboxBinaries } from "../../src/lib/os-sandbox/deps";
 import { loadAgentConfig } from "../../src/lib/config";
 import { startAllowlistNetworkProxy } from "../../src/lib/os-sandbox/network-proxy";
-import { buildOutboundTcpConnectPlan } from "../../src/lib/os-sandbox/outbound-tcp";
+import {
+  buildOutboundTcpConnectPlan,
+  setOutboundHostnameResolverForTests,
+} from "../../src/lib/os-sandbox/outbound-tcp";
 import { connect } from "node:net";
 
 describe("os-sandbox domain allowlist", () => {
@@ -97,6 +100,10 @@ describe("macOS seatbelt profile generation", () => {
 });
 
 describe("approved outbound TCP plan", () => {
+  afterEach(() => {
+    setOutboundHostnameResolverForTests(undefined);
+  });
+
   test("rejects private IP literals even when allowlisted", () => {
     return expect(
       buildOutboundTcpConnectPlan("10.0.0.1", 443, ["10.0.0.1"], []),
@@ -104,11 +111,13 @@ describe("approved outbound TCP plan", () => {
   });
 
   test("builds ipv4 connect plan for allowed hostname", async () => {
+    setOutboundHostnameResolverForTests(() => Promise.resolve("140.82.112.4"));
     const plan = await buildOutboundTcpConnectPlan("API.GitHub.com", 443, ["*.github.com"], []);
     expect(plan.kind).toBe("ipv4");
     if (plan.kind === "ipv4") {
       expect(plan.port).toBe(443);
       expect(isPrivateIpv4Plan(plan)).toBe(false);
+      expect(plan.a).toBe(140);
     }
   });
 });
