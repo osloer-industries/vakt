@@ -26,8 +26,10 @@ export function renderSeatbeltProfile(opts: {
     }
   }
   if (existsSync(workspace)) {
-    lines.push(`(allow file-read* ${seatbeltPathLiteral(workspace)})`);
-    lines.push(`(allow file-write* ${seatbeltPathLiteral(workspace)})`);
+    lines.push(
+      `(allow file-read* ${seatbeltPathLiteral(workspace)})`,
+      `(allow file-write* ${seatbeltPathLiteral(workspace)})`,
+    );
   }
 
   for (const deny of opts.policy.readDeny) {

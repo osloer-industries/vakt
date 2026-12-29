@@ -48,9 +48,7 @@ export function buildLinuxBwrapArgv(opts: {
   if (existsSync(workspace)) {
     pushBind(argv, workspace, workspace);
   }
-  argv.push("--proc", "/proc");
-  argv.push("--dev", "/dev");
-  argv.push("--chdir", workspace);
+  argv.push("--proc", "/proc", "--dev", "/dev", "--chdir", workspace);
 
   for (const deny of opts.policy.readDeny) {
     if (existsSync(deny)) {
@@ -61,12 +59,14 @@ export function buildLinuxBwrapArgv(opts: {
   const proxyPort = opts.proxyPort;
   if (proxyPort !== undefined) {
     const proxyUrl = `http://127.0.0.1:${String(proxyPort)}`;
-    argv.push("--setenv", "HTTP_PROXY", proxyUrl);
-    argv.push("--setenv", "HTTPS_PROXY", proxyUrl);
-    argv.push("--setenv", "http_proxy", proxyUrl);
-    argv.push("--setenv", "https_proxy", proxyUrl);
-    argv.push("--setenv", "ALL_PROXY", proxyUrl);
-    argv.push("--setenv", "NO_PROXY", "127.0.0.1,localhost");
+    argv.push(
+      "--setenv", "HTTP_PROXY", proxyUrl,
+      "--setenv", "HTTPS_PROXY", proxyUrl,
+      "--setenv", "http_proxy", proxyUrl,
+      "--setenv", "https_proxy", proxyUrl,
+      "--setenv", "ALL_PROXY", proxyUrl,
+      "--setenv", "NO_PROXY", "127.0.0.1,localhost",
+    );
   }
 
   if (opts.extraEnv) {

@@ -167,8 +167,7 @@ describe("audit sandbox violations", () => {
 });
 
 describe("os-sandbox dependencies", () => {
-  test("resolveOsSandboxBinaries finds bwrap on linux", () => {
-    if (process.platform !== "linux") return;
+  test.skipIf(process.platform !== "linux")("resolveOsSandboxBinaries finds bwrap on linux", () => {
     const bins = resolveOsSandboxBinaries(loadAgentConfig());
     expect(bins.backend).toBe("linux-bwrap");
     expect(bins.bwrap).toContain("bwrap");

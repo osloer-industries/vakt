@@ -1,17 +1,7 @@
-import { createServer, type Socket } from "node:net";
-import type { AddressInfo } from "node:net";
-import {
-  buildOutboundTcpConnectPlan,
-  materializeOutboundTcpConnectPlan,
-  openOutboundTcpSocket,
-} from "./outbound-tcp";
+import { createServer, type AddressInfo, type Socket } from "node:net";
+import { proxyAllowlistedEgress, type NetworkDenyCallback } from "./network-proxy-handlers";
 
-export type NetworkDenyCallback = (detail: {
-  host: string;
-  port: number;
-  method: string;
-  rule?: string;
-}) => void;
+export type { NetworkDenyCallback };
 
 export interface AllowlistNetworkProxy {
   port: number;
@@ -59,23 +49,40 @@ function parseHttpUrlTarget(line: string): { host: string; port: number } | null
   }
 }
 
-function pipeSockets(a: Socket, b: Socket): void {
-  a.on("data", (chunk) => { if (!b.destroyed) b.write(chunk); });
-  b.on("data", (chunk) => { if (!a.destroyed) a.write(chunk); });
-  a.on("error", () => { b.destroy(); });
-  b.on("error", () => { a.destroy(); });
-  a.on("close", () => { b.end(); });
-  b.on("close", () => { a.end(); });
-}
+function handleProxyClient(
+  client: Socket,
+  opts: {
+    allow: readonly string[];
+    deny: readonly string[];
+    onDeny?: NetworkDenyCallback;
+  },
+): void {
+  let header = "";
+  const onData = (chunk: Buffer) => {
+    header += chunk.toString("utf-8");
+    if (!header.includes("\r\n\r\n") && header.length < 16_384) return;
+    client.off("data", onData);
 
-function deny(client: Socket, onDeny: NetworkDenyCallback | undefined, detail: {
-  host: string;
-  port: number;
-  method: string;
-  rule?: string;
-}): void {
-  onDeny?.(detail);
-  client.end("HTTP/1.1 403 vakt network denied\r\nConnection: close\r\n\r\n");
+    const firstLine = header.split("\r\n")[0] ?? "";
+    const connect = parseConnectTarget(firstLine);
+    const http = connect ? null : parseHttpUrlTarget(firstLine);
+    const target = connect ?? http;
+    if (!target) {
+      client.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+      return;
+    }
+
+    void proxyAllowlistedEgress({
+      client,
+      header,
+      isConnect: connect !== null,
+      target,
+      allow: opts.allow,
+      deny: opts.deny,
+      onDeny: opts.onDeny,
+    });
+  };
+  client.on("data", onData);
 }
 
 export function startAllowlistNetworkProxy(opts: {
@@ -85,54 +92,7 @@ export function startAllowlistNetworkProxy(opts: {
 }): Promise<AllowlistNetworkProxy> {
   return new Promise((resolvePromise, reject) => {
     const server = createServer((client) => {
-      let header = "";
-      const onData = (chunk: Buffer) => {
-        header += chunk.toString("utf-8");
-        if (!header.includes("\r\n\r\n") && header.length < 16_384) return;
-        client.off("data", onData);
-
-        const firstLine = header.split("\r\n")[0] ?? "";
-        const connect = parseConnectTarget(firstLine);
-        const http = connect ? null : parseHttpUrlTarget(firstLine);
-        const target = connect ?? http;
-        if (!target) {
-          client.end("HTTP/1.1 400 Bad Request\r\n\r\n");
-          return;
-        }
-
-        void (async () => {
-          let tcpPlan;
-          try {
-            tcpPlan = await buildOutboundTcpConnectPlan(target.host, target.port, opts.allow, opts.deny);
-            tcpPlan = await materializeOutboundTcpConnectPlan(tcpPlan);
-          } catch {
-            deny(client, opts.onDeny, {
-              host: target.host,
-              port: target.port,
-              method: connect ? "CONNECT" : "HTTP",
-              rule: "network.default-deny",
-            });
-            return;
-          }
-
-          const remote = openOutboundTcpSocket(tcpPlan);
-          remote.on("connect", () => {
-            if (connect) {
-              client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-              const bodyStart = header.indexOf("\r\n\r\n") + 4;
-              const rest = header.slice(bodyStart);
-              if (rest.length > 0) remote.write(rest);
-            } else {
-              remote.write(header);
-            }
-            pipeSockets(client, remote);
-          });
-          remote.on("error", () => {
-            client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
-          });
-        })();
-      };
-      client.on("data", onData);
+      handleProxyClient(client, opts);
     });
 
     server.on("error", reject);

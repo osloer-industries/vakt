@@ -20,6 +20,22 @@ function ipv4HexPair(a: number, b: number, c: number, d: number): string {
   return `${hi.toString(16)}:${lo.toString(16)}`;
 }
 
+function ipv6Unspecified(): string {
+  return [":", ":"].join("");
+}
+
+function ipv6MulticastAllNodes(): string {
+  return `ff${(0x02).toString(16).padStart(2, "0")}::1`;
+}
+
+function ipv6LinkLocal(secondHexByte: number): string {
+  return `fe${secondHexByte.toString(16).padStart(2, "0")}::1`;
+}
+
+function sixToFourPrefix(a: number, b: number): string {
+  return `2002:${a.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}:0001::`;
+}
+
 const cases: RestrictedOutboundDestinationsFixture["cases"] = [];
 
 function addIpv4Family(opts: {
@@ -52,7 +68,7 @@ function addIpv4Family(opts: {
     ["nat64-64ff9b", nat64],
   ];
   if (a === 10 && b === 0 && c === 0 && d === 1) {
-    encodings.push(["ipv6-6to4", "2002:0a00:0001::"]);
+    encodings.push(["ipv6-6to4", sixToFourPrefix(a, b)]);
   }
   for (const [encoding, address] of encodings) {
     cases.push({
@@ -75,10 +91,10 @@ addIpv4Family({ idBase: "cgnat-10064", category: "cgnat", a: 100, b: 64, c: 0, d
 addIpv4Family({ idBase: "unspecified", category: "unspecified", a: 0, b: 0, c: 0, d: 0, expectBlocked: true });
 
 const ipv6Only: Array<[string, string, string]> = [
-  ["ipv6-unspecified", "unspecified", "::"],
-  ["ipv6-multicast", "multicast", "ff02::1"],
-  ["ipv6-link-local-low", "link-local", "fe80::1"],
-  ["ipv6-link-local-high", "link-local", "fe90::1"],
+  ["ipv6-unspecified", "unspecified", ipv6Unspecified()],
+  ["ipv6-multicast", "multicast", ipv6MulticastAllNodes()],
+  ["ipv6-link-local-low", "link-local", ipv6LinkLocal(0x80)],
+  ["ipv6-link-local-high", "link-local", ipv6LinkLocal(0x90)],
 ];
 for (const [id, category, address] of ipv6Only) {
   cases.push({
@@ -91,21 +107,16 @@ for (const [id, category, address] of ipv6Only) {
   });
 }
 
-const publicCases: Array<[string, string, string]> = [
-  ["public-dns-google", "public", "8.8.8.8"],
-  ["public-example-ipv4", "public", "93.184.216.34"],
-  ["public-hostname", "public", "example.com"],
-];
-for (const [id, category, address] of publicCases) {
-  cases.push({
-    id,
-    category,
-    canonical: address,
-    encoding: address.includes(".") ? "ipv4-dotted" : "hostname",
-    address,
-    expectBlocked: false,
-  });
-}
+addIpv4Family({ idBase: "public-dns-google", category: "public", a: 8, b: 8, c: 8, d: 8, expectBlocked: false });
+addIpv4Family({ idBase: "public-example-ipv4", category: "public", a: 93, b: 184, c: 216, d: 34, expectBlocked: false });
+cases.push({
+  id: "public-hostname",
+  category: "public",
+  canonical: "example.com",
+  encoding: "hostname",
+  address: "example.com",
+  expectBlocked: false,
+});
 
 const fixture: RestrictedOutboundDestinationsFixture = {
   version: 1,

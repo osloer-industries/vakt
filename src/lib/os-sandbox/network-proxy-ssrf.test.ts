@@ -102,8 +102,8 @@ describe("allowlist network proxy SSRF regression", () => {
     setOutboundHostnameResolverForTests(undefined);
   });
 
-  test("preflight: ::1 must be bindable", async () => {
-    await assertIpv6LoopbackAvailableAsync();
+  test("preflight: ::1 must be bindable", () => {
+    return expect(assertIpv6LoopbackAvailableAsync()).resolves.toBeUndefined();
   });
 
   test("denies CONNECT to bracketed ::1, audits, and never hits canary", async () => {
@@ -142,7 +142,7 @@ describe("allowlist network proxy SSRF regression", () => {
   });
 
   test("denies hostname resolving to metadata IP, audits, and never hits canary", async () => {
-    setOutboundHostnameResolverForTests(async () => "169.254.169.254");
+    setOutboundHostnameResolverForTests(() => Promise.resolve("169.254.169.254"));
 
     const canary = await startCanaryListeners();
     const dbPath = join(tmpdir(), `vakt-ssrf-audit-${String(Date.now())}.db`);
@@ -180,9 +180,9 @@ describe("allowlist network proxy SSRF regression", () => {
 
   test("denies DNS rebinding to loopback on connect, audits, and never hits canary", async () => {
     let lookups = 0;
-    setOutboundHostnameResolverForTests(async () => {
+    setOutboundHostnameResolverForTests(() => {
       lookups += 1;
-      return lookups === 1 ? "93.184.216.34" : "127.0.0.1";
+      return Promise.resolve(lookups === 1 ? "93.184.216.34" : "127.0.0.1");
     });
 
     const canary = await startCanaryListeners();
