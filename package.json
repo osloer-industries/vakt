@@ -27,6 +27,7 @@
     "ci:test": "node --experimental-strip-types scripts/ci-test.ts",
     "ci:security": "node --experimental-strip-types scripts/ci-security.ts",
     "test:mutation": "stryker run",
+    "test:mutation:address-check": "STRYKER_MUTATE_FILES=src/lib/os-sandbox/address-check.ts stryker run",
     "lint:docs": "bun run lint:md && bun run lint:md-links && bun run lint:adr",
     "pretest": "chmod +x src/vakt.sh",
     "prepare": "husky"
