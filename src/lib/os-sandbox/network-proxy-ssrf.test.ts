@@ -4,7 +4,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { AuditStore } from "../audit";
-import { startAllowlistNetworkProxy } from "./network-proxy";
+import { startAllowlistNetworkProxy, type AllowlistNetworkProxy } from "./network-proxy";
 import { setOutboundHostnameResolverForTests } from "./outbound-tcp";
 
 async function assertIpv6LoopbackAvailableAsync(): Promise<void> {
@@ -20,7 +20,6 @@ async function assertIpv6LoopbackAvailableAsync(): Promise<void> {
 }
 
 type Canary = {
-  server: Server;
   ipv4Hits: number;
   ipv6Hits: number;
   ipv4Port: number;
@@ -58,7 +57,6 @@ async function startCanaryListeners(): Promise<Canary> {
   }
 
   return {
-    server: ipv4,
     get ipv4Hits() { return state.ipv4Hits; },
     get ipv6Hits() { return state.ipv6Hits; },
     ipv4Port: ipv4Addr.port,
@@ -93,6 +91,65 @@ async function proxyConnectExpectDenied(opts: {
   });
 }
 
+type DeniedConnectHarness = {
+  store: AuditStore;
+  proxy: AllowlistNetworkProxy;
+  canary: Canary;
+};
+
+async function withDeniedConnectHarness(
+  run: (harness: DeniedConnectHarness) => Promise<void>,
+): Promise<void> {
+  const canary = await startCanaryListeners();
+  const dbPath = join(tmpdir(), `vakt-ssrf-audit-${String(Date.now())}.db`);
+  const store = new AuditStore(dbPath);
+  store.init();
+  const proxy = await startAllowlistNetworkProxy({
+    allow: ["*"],
+    deny: [],
+    onDeny: (detail) => {
+      store.recordSandboxViolation({
+        sessionId: "ssrf-test",
+        serverName: "proxy",
+        kind: "network",
+        detail: `${detail.method} ${detail.host}:${String(detail.port)}`,
+        policyRule: detail.rule ?? "network.default-deny",
+      });
+    },
+  });
+  try {
+    await run({ store, proxy, canary });
+  } finally {
+    await proxy.close();
+    await canary.close();
+    rmSync(dbPath, { force: true });
+  }
+}
+
+async function expectProxyDeniesConnect(opts: {
+  connectLine: string | ((canary: Canary) => string);
+  canaryKind: "ipv4" | "ipv6";
+  afterResponse?: (harness: DeniedConnectHarness) => void;
+}): Promise<void> {
+  await withDeniedConnectHarness(async (harness) => {
+    const connectLine =
+      typeof opts.connectLine === "function" ? opts.connectLine(harness.canary) : opts.connectLine;
+    const response = await proxyConnectExpectDenied({
+      proxyPort: harness.proxy.port,
+      connectLine,
+    });
+    expect(response).toContain("403");
+    const rows = harness.store.querySandboxViolations({ serverName: "proxy", limit: 10 });
+    expect(rows.length).toBeGreaterThan(0);
+    if (opts.canaryKind === "ipv4") {
+      expect(harness.canary.ipv4Hits).toBe(0);
+    } else {
+      expect(harness.canary.ipv6Hits).toBe(0);
+    }
+    opts.afterResponse?.(harness);
+  });
+}
+
 describe("allowlist network proxy SSRF regression", () => {
   beforeAll(async () => {
     await assertIpv6LoopbackAvailableAsync();
@@ -107,116 +164,32 @@ describe("allowlist network proxy SSRF regression", () => {
   });
 
   test("denies CONNECT to bracketed ::1, audits, and never hits canary", async () => {
-    const canary = await startCanaryListeners();
-    const dbPath = join(tmpdir(), `vakt-ssrf-audit-${String(Date.now())}.db`);
-    const store = new AuditStore(dbPath);
-    store.init();
-
-    const proxy = await startAllowlistNetworkProxy({
-      allow: ["*"],
-      deny: [],
-      onDeny: (detail) => {
-        store.recordSandboxViolation({
-          sessionId: "ssrf-test",
-          serverName: "proxy",
-          kind: "network",
-          detail: `${detail.method} ${detail.host}:${String(detail.port)}`,
-          policyRule: detail.rule ?? "network.default-deny",
-        });
-      },
+    await expectProxyDeniesConnect({
+      connectLine: (canary) => `CONNECT [::1]:${String(canary.ipv6Port)} HTTP/1.1`,
+      canaryKind: "ipv6",
     });
-
-    const response = await proxyConnectExpectDenied({
-      proxyPort: proxy.port,
-      connectLine: `CONNECT [::1]:${String(canary.ipv6Port)} HTTP/1.1`,
-    });
-
-    expect(response).toContain("403");
-    const rows = store.querySandboxViolations({ serverName: "proxy", limit: 10 });
-    expect(rows.length).toBeGreaterThan(0);
-    expect(canary.ipv6Hits).toBe(0);
-
-    await proxy.close();
-    await canary.close();
-    rmSync(dbPath, { force: true });
   });
 
   test("denies hostname resolving to metadata IP, audits, and never hits canary", async () => {
-    setOutboundHostnameResolverForTests(async () => "169.254.169.254");
-
-    const canary = await startCanaryListeners();
-    const dbPath = join(tmpdir(), `vakt-ssrf-audit-${String(Date.now())}.db`);
-    const store = new AuditStore(dbPath);
-    store.init();
-
-    const proxy = await startAllowlistNetworkProxy({
-      allow: ["*"],
-      deny: [],
-      onDeny: (detail) => {
-        store.recordSandboxViolation({
-          sessionId: "ssrf-test",
-          serverName: "proxy",
-          kind: "network",
-          detail: `${detail.method} ${detail.host}:${String(detail.port)}`,
-          policyRule: detail.rule ?? "network.default-deny",
-        });
-      },
-    });
-
-    const response = await proxyConnectExpectDenied({
-      proxyPort: proxy.port,
+    setOutboundHostnameResolverForTests(() => Promise.resolve("169.254.169.254"));
+    await expectProxyDeniesConnect({
       connectLine: "CONNECT metadata.vendor.example:443 HTTP/1.1",
+      canaryKind: "ipv4",
     });
-
-    expect(response).toContain("403");
-    const rows = store.querySandboxViolations({ serverName: "proxy", limit: 10 });
-    expect(rows.length).toBeGreaterThan(0);
-    expect(canary.ipv4Hits).toBe(0);
-
-    await proxy.close();
-    await canary.close();
-    rmSync(dbPath, { force: true });
   });
 
   test("denies DNS rebinding to loopback on connect, audits, and never hits canary", async () => {
     let lookups = 0;
-    setOutboundHostnameResolverForTests(async () => {
+    setOutboundHostnameResolverForTests(() => {
       lookups += 1;
-      return lookups === 1 ? "93.184.216.34" : "127.0.0.1";
+      return Promise.resolve(lookups === 1 ? "93.184.216.34" : "127.0.0.1");
     });
-
-    const canary = await startCanaryListeners();
-    const dbPath = join(tmpdir(), `vakt-ssrf-audit-${String(Date.now())}.db`);
-    const store = new AuditStore(dbPath);
-    store.init();
-
-    const proxy = await startAllowlistNetworkProxy({
-      allow: ["*"],
-      deny: [],
-      onDeny: (detail) => {
-        store.recordSandboxViolation({
-          sessionId: "ssrf-test",
-          serverName: "proxy",
-          kind: "network",
-          detail: `${detail.method} ${detail.host}:${String(detail.port)}`,
-          policyRule: detail.rule ?? "network.default-deny",
-        });
+    await expectProxyDeniesConnect({
+      connectLine: "CONNECT rebind.evil.example:443 HTTP/1.1",
+      canaryKind: "ipv4",
+      afterResponse: () => {
+        expect(lookups).toBeGreaterThanOrEqual(2);
       },
     });
-
-    const response = await proxyConnectExpectDenied({
-      proxyPort: proxy.port,
-      connectLine: `CONNECT rebind.evil.example:443 HTTP/1.1`,
-    });
-
-    expect(response).toContain("403");
-    expect(lookups).toBeGreaterThanOrEqual(2);
-    const rows = store.querySandboxViolations({ serverName: "proxy", limit: 10 });
-    expect(rows.length).toBeGreaterThan(0);
-    expect(canary.ipv4Hits).toBe(0);
-
-    await proxy.close();
-    await canary.close();
-    rmSync(dbPath, { force: true });
   });
 });
