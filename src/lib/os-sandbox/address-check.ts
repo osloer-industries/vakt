@@ -162,7 +162,7 @@ export function isRestrictedOutboundConnectHost(rawHost: string): boolean {
   const unbracketed = stripOptionalIpv6Brackets(rawHost);
   const embedded = parseIpv4EmbeddedInIpv6Literal(unbracketed);
   if (embedded) {
-    return ipv4OctetsBlocked(embedded.a, embedded.b, embedded.c, embedded.d);
+    return isBlockedIpv4Octets(embedded.a, embedded.b, embedded.c, embedded.d);
   }
   const literalKind = isIP(unbracketed);
   if (literalKind === 6) {
