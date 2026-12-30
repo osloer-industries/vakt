@@ -45,7 +45,11 @@ ciExecFile(NodeBin, sonarjsEslintArgs([]), { pathPrefix: toolPathPrefix });
 
 runCountSuppressionsCli(import.meta.url, []);
 
-ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts"], {
+ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts", "scripts/check-exact-deps.test.ts"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["run", "check:exact-deps"], {
   pathPrefix: toolPathPrefix,
 });
 
