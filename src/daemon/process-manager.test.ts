@@ -4,16 +4,13 @@ import { ProcessManager } from "./process-manager";
 
 describe("ProcessManager", () => {
   it("lists all configured servers as stopped initially", () => {
-    const pm = new ProcessManager(
-      { github: { command: "echo", args: ["ok"], global: false } },
-      {},
-    );
+    const pm = new ProcessManager({ github: { command: "echo", args: ["ok"], global: false } });
     const statuses = pm.listStatuses();
     expect(expectDefined(statuses["github"], "github status").status).toBe("stopped");
   });
 
   it("starts a server and reports pid + running status", () => {
-    const pm = new ProcessManager({ test: { command: "sleep", args: ["30"], global: false } }, {});
+    const pm = new ProcessManager({ test: { command: "sleep", args: ["30"], global: false } });
     pm.start("test");
     const s = expectDefined(pm.listStatuses()["test"], "test status");
     expect(s.status).toBe("running");
@@ -22,14 +19,14 @@ describe("ProcessManager", () => {
   });
 
   it("stop brings status back to stopped", () => {
-    const pm = new ProcessManager({ test: { command: "sleep", args: ["30"], global: false } }, {});
+    const pm = new ProcessManager({ test: { command: "sleep", args: ["30"], global: false } });
     pm.start("test");
     pm.stop("test");
     expect(expectDefined(pm.listStatuses()["test"], "test status").status).toBe("stopped");
   });
 
   it("throws when starting an unknown server", () => {
-    const pm = new ProcessManager({}, {});
+    const pm = new ProcessManager({});
     let threw = false;
     try {
       pm.start("nonexistent");
