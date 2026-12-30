@@ -5,10 +5,12 @@ import { AGENTS_DIR } from "./config";
 import {
   RoutingEventRowSchema,
   SandboxSessionRowSchema,
+  SandboxViolationRowSchema,
   SyncEventRowSchema,
   ToolCallRowSchema,
   type RoutingEventRow,
   type SandboxSessionRow,
+  type SandboxViolationRow,
   type SyncEventRow,
   type ToolCallRow,
 } from "./schemas";
@@ -41,6 +43,14 @@ export interface ToolCallRecord {
   endedAt: number;
   responseOk: boolean;
   errorCode?: string;
+}
+
+export interface SandboxViolationRecord {
+  sessionId: string;
+  serverName: string;
+  kind: "filesystem" | "network";
+  detail: string;
+  policyRule?: string;
 }
 
 function parseRows<T>(schema: { parse: (raw: unknown) => T }, rows: unknown): T[] {
@@ -121,6 +131,17 @@ export class AuditStore {
       )`,
       `CREATE INDEX IF NOT EXISTS idx_re_backend ON routing_events(backend)`,
       `CREATE INDEX IF NOT EXISTS idx_re_routed ON routing_events(routed_at)`,
+      `CREATE TABLE IF NOT EXISTS sandbox_violations (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id   TEXT,
+        server_name  TEXT NOT NULL,
+        kind         TEXT NOT NULL,
+        detail       TEXT NOT NULL,
+        policy_rule  TEXT,
+        recorded_at  INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_sv_server ON sandbox_violations(server_name)`,
+      `CREATE INDEX IF NOT EXISTS idx_sv_recorded ON sandbox_violations(recorded_at)`,
     ]) {
       this.db.prepare(sql).run();
     }
@@ -237,5 +258,27 @@ export class AuditStore {
       "SELECT * FROM routing_events ORDER BY routed_at DESC LIMIT ?"
     ).all(limit);
     return parseRows(RoutingEventRowSchema, rows);
+  }
+
+  recordSandboxViolation(r: SandboxViolationRecord): void {
+    this.db.prepare(`
+      INSERT INTO sandbox_violations
+        (session_id, server_name, kind, detail, policy_rule, recorded_at)
+      VALUES (?,?,?,?,?,?)
+    `).run(
+      r.sessionId, r.serverName, r.kind, r.detail, r.policyRule ?? null, Date.now(),
+    );
+  }
+
+  querySandboxViolations(opts: { serverName?: string; limit?: number } = {}): SandboxViolationRow[] {
+    const conds: string[] = [];
+    const params: import("bun:sqlite").SQLQueryBindings[] = [];
+    if (opts.serverName) { conds.push("server_name = ?"); params.push(opts.serverName); }
+    const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
+    params.push(opts.limit ?? 100);
+    const rows = this.db.prepare(
+      `SELECT * FROM sandbox_violations ${where} ORDER BY recorded_at DESC LIMIT ?`
+    ).all(...params);
+    return parseRows(SandboxViolationRowSchema, rows);
   }
 }

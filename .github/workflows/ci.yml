@@ -196,7 +196,7 @@ jobs:
       - name: Install bats
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y bats
+          sudo apt-get install -y bats bubblewrap curl
 
       - name: Create kind cluster for Kata kubectl e2e
         uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
