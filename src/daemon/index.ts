@@ -1,5 +1,5 @@
 import { closeSync, openSync, unlinkSync, writeSync } from "node:fs";
-import { loadMcpConfig, loadAgentConfig } from "../lib/config";
+import { loadMcpConfig } from "../lib/config";
 import { AuditStore } from "../lib/audit";
 import { ProcessManager } from "./process-manager";
 import { SOCKET_PATH, PID_PATH, parseDaemonCmd, type DaemonCmd, type DaemonResponse } from "./ipc";
@@ -31,11 +31,10 @@ function cleanupDaemonFiles(): void {
 }
 
 export function runDaemon(): void {
-  const mcpConfig   = loadMcpConfig();
-  const agentConfig = loadAgentConfig();
-  const store       = new AuditStore();
+  const mcpConfig = loadMcpConfig();
+  const store = new AuditStore();
   store.init();
-  const pm = new ProcessManager(mcpConfig, agentConfig);
+  const pm = new ProcessManager(mcpConfig);
 
   writePidFile();
   process.on("exit", cleanupDaemonFiles);

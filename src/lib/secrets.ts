@@ -144,8 +144,14 @@ function envList(): string[] {
 
 export async function secretsSet(key: string, value: string): Promise<void> {
   const b = getBackend();
-  if (b === "keychain") return keychainSet(key, value);
-  if (b === "pass") return passSet(key, value);
+  if (b === "keychain") {
+    await keychainSet(key, value);
+    return;
+  }
+  if (b === "pass") {
+    await passSet(key, value);
+    return;
+  }
   envSet(key, value);
 }
 
@@ -158,8 +164,14 @@ export async function secretsGet(key: string): Promise<string | null> {
 
 export async function secretsDelete(key: string): Promise<void> {
   const b = getBackend();
-  if (b === "keychain") return keychainDelete(key);
-  if (b === "pass") return passDelete(key);
+  if (b === "keychain") {
+    await keychainDelete(key);
+    return;
+  }
+  if (b === "pass") {
+    await passDelete(key);
+    return;
+  }
   envDelete(key);
 }
 
