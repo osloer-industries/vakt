@@ -1,7 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "bun:test";
+
+import { resolveCiBinary } from "./ci-env.ts";
 
 import { config as depcruiseRules } from "../.dependency-cruiser.ts";
 
@@ -110,8 +113,25 @@ describe("runLintDepsCli integration", () => {
     expect(existsSync(join(repoRoot, ".dependency-cruiser.cjs"))).toBe(false);
   });
 
-  test("cruises the vakt graph via dependency-cruiser API", async () => {
-    const code = await runLintDepsCli([]);
-    expect(code).toBe(0);
+  test("cruises the vakt graph via dependency-cruiser API", () => {
+    const nodeBin = resolveCiBinary("node");
+    try {
+      execFileSync(
+        nodeBin,
+        ["--experimental-strip-types", join(repoRoot, "scripts/lint-deps.ts")],
+        { cwd: repoRoot, stdio: "pipe" },
+      );
+    } catch (error: unknown) {
+      if (
+        error !== null
+        && typeof error === "object"
+        && "status" in error
+        && typeof error.status === "number"
+      ) {
+        expect(error.status).toBe(0);
+        return;
+      }
+      throw error;
+    }
   }, 120_000);
 });
