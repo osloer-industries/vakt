@@ -56,3 +56,15 @@ ciExecFile(BunBin, ["run", "lint:md"], {
 ciExecFile(BunBin, ["run", "lint:md-links"], {
   pathPrefix: toolPathPrefix,
 });
+
+ciExecFile(BunBin, ["run", "lint:adr"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["run", "check:no-claude-md"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["test", "scripts/check-no-claude-md.test.ts"], {
+  pathPrefix: toolPathPrefix,
+});
