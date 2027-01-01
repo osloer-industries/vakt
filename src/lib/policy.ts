@@ -6,6 +6,7 @@ import {
   type Policy,
   type PolicyResult,
   type PolicyServerRules,
+  type SandboxRules,
   type ToolPermission,
 } from "./schemas";
 
@@ -58,6 +59,11 @@ export function mergePolicies(remote: Policy, local: Policy): Policy {
         remote.servers ?? {},
         local.servers ?? {},
       );
+    } else if (key === "sandboxDefaults") {
+      merged["sandboxDefaults"] = mergeSandboxRules(
+        remote.sandboxDefaults,
+        local.sandboxDefaults,
+      );
     } else {
       merged[key] = value;
     }
@@ -66,6 +72,53 @@ export function mergePolicies(remote: Policy, local: Policy): Policy {
   // Re-parse to ensure type safety
   const result = PolicySchema.safeParse(merged);
   return result.success ? result.data : remote; // Fall back to remote if merge produces invalid policy
+}
+
+function mergeStringListField(
+  remote: string[] | undefined,
+  local: string[] | undefined,
+): string[] | undefined {
+  if (local === undefined && remote === undefined) return undefined;
+  return uniqueSortedStrings([...new Set(remote ?? []), ...new Set(local ?? [])]);
+}
+
+type FsRuleMap = NonNullable<SandboxRules["read"]>;
+
+function normalizeFsRules(layer: FsRuleMap | undefined): FsRuleMap | undefined {
+  if (!layer) return undefined;
+  const normalized: FsRuleMap = {};
+  if (layer.allow !== undefined) normalized.allow = layer.allow;
+  if (layer.deny !== undefined) normalized.deny = layer.deny;
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
+function mergeFsRules(
+  remote: FsRuleMap | undefined,
+  local: FsRuleMap | undefined,
+): FsRuleMap | undefined {
+  if (!remote && !local) return undefined;
+  const allow = mergeStringListField(remote?.allow, local?.allow);
+  const deny = mergeStringListField(remote?.deny, local?.deny);
+  if (allow === undefined && deny === undefined) return undefined;
+  const merged: { allow?: string[]; deny?: string[] } = {};
+  if (allow !== undefined) merged.allow = allow;
+  if (deny !== undefined) merged.deny = deny;
+  return merged;
+}
+
+function mergeSandboxRules(
+  remote: PolicyServerRules["sandbox"],
+  local: PolicyServerRules["sandbox"],
+): PolicyServerRules["sandbox"] {
+  if (!remote && !local) return undefined;
+  const read = mergeFsRules(normalizeFsRules(remote?.read), normalizeFsRules(local?.read));
+  const write = mergeFsRules(normalizeFsRules(remote?.write), normalizeFsRules(local?.write));
+  const network = mergeFsRules(normalizeFsRules(remote?.network), normalizeFsRules(local?.network));
+  const merged: NonNullable<PolicyServerRules["sandbox"]> = {};
+  if (read) merged.read = read;
+  if (write) merged.write = write;
+  if (network) merged.network = network;
+  return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
 function mergeServerToolRules(
@@ -88,7 +141,13 @@ function mergeServerToolRules(
     mergedTools.deny = uniqueSortedStrings([...new Set(rTools.deny ?? []), ...new Set(lTools.deny ?? [])]);
   }
 
-  return { ...remoteCfg, tools: mergedTools };
+  const mergedSandbox = mergeSandboxRules(remoteCfg.sandbox, localCfg.sandbox);
+
+  return {
+    ...remoteCfg,
+    tools: mergedTools,
+    ...(mergedSandbox === undefined ? {} : { sandbox: mergedSandbox }),
+  };
 }
 
 function mergeServers(

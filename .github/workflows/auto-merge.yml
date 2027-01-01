@@ -3,21 +3,26 @@ name: Auto-merge
 permissions:
   contents: read
   pull-requests: read
+  checks: read
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "15 6,12,18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: auto-merge-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   auto-merge:
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: osloer-industries/.github/.github/workflows/auto-merge.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    uses: osloer-industries/.github/.github/workflows/auto-merge.yml@f35fbfddfbfb2fd4e8e7ec8ccd915c7f166e237a # v0.1.19
     secrets:
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
     with:
       release-app-id: ${{ vars.OSLOER_RELEASE_APP_ID }}
       merge-method: squash
-      allow-release-prs: false
       allow-dependabot: true
+      allow-release-prs: false
+      allow-human-prs: false
+      reviewer-environment: osloer-reviewer

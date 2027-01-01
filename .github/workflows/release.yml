@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   release:
     permissions:
@@ -163,6 +167,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [release, release-macos]
     if: needs.release.outputs.released == 'true'
+    environment: osloer-reviewer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

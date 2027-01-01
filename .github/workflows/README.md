@@ -7,7 +7,7 @@ Org-wide gates (actionlint, zizmor, CodeQL init/analyze, dependency review) call
 version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group `osloer-reusables`). See
 `docs/consuming-workflows.md` in that repository.
 
-**Pinned org reusables:** `8fc4cbb025b3f92b6da790d2ac5231824b60641f` (`# v0.1.13`).
+**Pinned org reusables:** `36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba` (`# v0.1.18`).
 
 ## Workflows
 
@@ -16,7 +16,7 @@ version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group 
 **Triggers:** Push to `main`, pull requests, `merge_group` (`checks_requested` for merge queue), weekly CodeQL schedule
 (Monday 03:17 UTC)
 
-**Org reusables (v0.1.13):**
+**Org reusables (v0.1.18):**
 
 - `workflow-security` — actionlint + zizmor
 - `node-npm-quality` — Bun `ci:build`, `ci:lint` (includes pinned shellcheck on all shell scripts), `ci:test`, `ci:security`
@@ -45,17 +45,19 @@ version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group 
 
 ### Auto-merge (`auto-merge.yml`)
 
-**Triggers:** Pull request open/sync/reopen/ready for review
+**Triggers:** Schedule (`15 6,12,18 * * *` UTC), `workflow_dispatch` (no `pull_request` trigger)
 
-**Jobs:** org reusable `auto-merge.yml` — Dependabot patch/minor only (majors blocked in org eligibility script).
-`allow-release-prs: false` because vakt uses semantic-release on `main`, not Release Please PRs.
+**Jobs:** org reusable `auto-merge.yml` with `reviewer-environment: osloer-reviewer` — Dependabot patch/minor only
+(majors blocked in org eligibility script). `allow-release-prs: false` and `allow-human-prs: false` because vakt uses
+semantic-release on `main`, not Release Please PRs, and human PRs are not auto-merged from this workflow.
 
 ### Release (`release.yml`)
 
 **Triggers:** Push to `main`, manual `workflow_dispatch`
 
 Custom **semantic-release** pipeline (multi-platform binaries, Homebrew formula PR). Not the org `release-please`
-reusable — vakt release semantics are documented in `AGENTS.md`.
+reusable — vakt release semantics are documented in `AGENTS.md`. The `release-homebrew` job uses GitHub Environment
+`osloer-reviewer` (fleet `reviewer-environment` pattern) for `RELEASE_PAT` and any release-app secrets.
 
 ## Usage
 
@@ -73,8 +75,9 @@ bats tests/
 ### Required Secrets
 
 - `SONAR_TOKEN` — SonarCloud analysis and zero-issues gate
-- `RELEASE_APP_PRIVATE_KEY` — org auto-merge (osloer-reviewer app); with repo variable `OSLOER_RELEASE_APP_ID`
-- Release workflow additionally uses `RELEASE_PAT` where documented in `release.yml`
+- `RELEASE_APP_PRIVATE_KEY` — GitHub Environment `osloer-reviewer` only (auto-merge + fleet release pattern); with repo
+  variable `OSLOER_RELEASE_APP_ID`. Do not keep repo/org/Dependabot copies of this secret.
+- `RELEASE_PAT` — GitHub Environment `osloer-reviewer` for Homebrew formula PRs in `release.yml`
 
 ## Monitoring
 

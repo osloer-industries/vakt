@@ -21,6 +21,7 @@ const config: KnipConfig = {
     // referenced in .releaserc / release config, not imported
     "@semantic-release/exec",
     "@semantic-release/github",
+    "semantic-release",
     "conventional-changelog-conventionalcommits",
     "oxlint",
     "oxlint-tsgolint",

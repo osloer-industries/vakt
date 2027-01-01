@@ -68,6 +68,7 @@ export interface ProxyOptions {
   store:      AuditStore;
   sessionId?: string;
   provider?:  string;
+  runtime?:   string;
 }
 
 function recordDeniedToolCall(
@@ -78,14 +79,15 @@ function recordDeniedToolCall(
   policyRule: string | undefined,
 ): void {
   const endedAt = Date.now();
+  const runtime = opts.runtime ?? "local";
   opts.store.recordToolCall({
-    sessionId, serverName: opts.serverName, toolName, runtime: "local",
+    sessionId, serverName: opts.serverName, toolName, runtime,
     provider: opts.provider ?? "unknown", policyResult: "deny",
     startedAt, endedAt, responseOk: false,
     ...(policyRule === undefined ? {} : { policyRule }),
   });
   recordToolCallSpan({
-    serverName: opts.serverName, toolName, runtime: "local",
+    serverName: opts.serverName, toolName, runtime,
     policyResult: "deny", provider: opts.provider ?? "unknown",
     sessionId, startedAt, endedAt, ok: false,
     ...(policyRule === undefined ? {} : { policyRule }),
@@ -152,15 +154,17 @@ export function createProxy(opts: ProxyOptions) {
   }
 
   /** Call after receiving a successful tool response to record in audit. */
+  const runtimeName = opts.runtime ?? "local";
+
   function recordAllowed(toolName: string, startedAt: number): void {
     const endedAt = Date.now();
     opts.store.recordToolCall({
-      sessionId, serverName: opts.serverName, toolName, runtime: "local",
+      sessionId, serverName: opts.serverName, toolName, runtime: runtimeName,
       provider: opts.provider ?? "unknown", policyResult: "allow",
       startedAt, endedAt, responseOk: true,
     });
     recordToolCallSpan({
-      serverName: opts.serverName, toolName, runtime: "local",
+      serverName: opts.serverName, toolName, runtime: runtimeName,
       policyResult: "allow", provider: opts.provider ?? "unknown",
       sessionId, startedAt, endedAt, ok: true,
     });
