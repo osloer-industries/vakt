@@ -1,46 +1,39 @@
 # Pull request
 
-## Description
+## Why
 
-Please include a summary of the changes and the related issue.
+In plain language: what was originally requested, what problem this solves, and how this PR addresses it.
 
-Fixes # (issue)
+**Original request:**
 
-## Type of Change
+**Problem:**
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
-- [ ] Test improvement
+Closes #
 
-## Testing
+## Summary
 
-Please describe the tests you ran to verify your changes.
+What changed and how it solves the problem above.
 
-- [ ] I ran this repo's linters, tests, and pre-commit hooks locally before pushing (no `--no-verify`)
-- [ ] I have run `bats tests/` and all tests pass
-- [ ] I have added new tests for my changes
-- [ ] I have tested on macOS
-- [ ] I have tested on Linux
+Use a Conventional Commit PR title (enforced by CI), for example `feat: add JSON output` or `fix(cli): handle empty input`.
 
-## Checklist
+## Verification
 
-- [ ] This PR is focused, links the issues it closes, and is up to date with `main` (merge base branch to resolve
-  conflicts — no force-push or rebase of pushed branches)
-- [ ] My code follows the style guidelines of this project
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas (only where absolutely necessary)
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing tests pass locally with my changes
-- [ ] Any dependent changes have been merged and published
+See [AGENTS.md](../AGENTS.md) and the
+[org agent workflow standard](https://github.com/osloer-industries/.github/blob/main/.github/agents-org-workflow-block.md).
 
-## Screenshots (if applicable)
+Before pushing:
 
-Add screenshots to help explain your changes.
+- [ ] Pre-commit hooks ran locally (no `--no-verify`)
+- [ ] `bun run lint:md && bun run lint:md-links`
+- [ ] `bun test tests/unit/` and `bats tests/e2e/` when behavior changed (or `bun run test:all`)
+- [ ] `bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security` for substantive changes
+- [ ] Tests and docs updated when behavior or public CLI surfaces changed
+- [ ] No secrets, credentials, or generated artifacts committed
 
-## Additional Context
+## Ready for review
 
-Add any other context about the pull request here.
+Confirm all of the following before requesting review (see [AGENTS.md](../AGENTS.md) — Agent workflow):
+
+- [ ] No merge conflicts; branch is up to date with `main` (merge `main` in — do not rebase or force-push)
+- [ ] Every required check on the current head is green (`ci-passed`; pending is not ready)
+- [ ] No unresolved review threads, requested changes, or open SonarCloud issues

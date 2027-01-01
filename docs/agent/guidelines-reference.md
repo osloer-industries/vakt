@@ -143,6 +143,7 @@ Update this table when adding or shipping commands.
 | MCP proxy | `vakt proxy <name>` | `commands/proxy.ts`, `lib/policy.ts` |
 | Daemon | `vakt daemon [start\|stop\|status]` | `commands/daemon.ts`, `daemon/` |
 | Cloud runtime | `vakt runtime [list\|set]` | `commands/runtime.ts`, `lib/runtime.ts` |
+| OS stdio sandbox | runtime `os-sandbox` + `policy.servers.*.sandbox` | `lib/os-sandbox/`, `commands/proxy.ts` |
 | Binary | `dist/vakt` | `bun build --compile` |
 | Remote pull | `vakt pull [--dry-run] [--policy-only]` | `commands/pull.ts`, `lib/remote.ts` |
 | Policy merge | on `vakt pull` | `lib/policy.ts` |
