@@ -22,6 +22,7 @@
     "lint:md-links": "markdown-link-check-repo --config .markdown-link-check.json",
     "lint:adr": "bun run scripts/check-adrs.ts",
     "check:tool-enum": "bun run scripts/check-tool-enum.ts",
+    "check:no-claude-md": "node --experimental-strip-types scripts/check-no-claude-md.ts",
     "ci:build": "node --experimental-strip-types scripts/ci-build.ts",
     "ci:lint": "node --experimental-strip-types scripts/ci-lint.ts",
     "ci:test": "node --experimental-strip-types scripts/ci-test.ts",
