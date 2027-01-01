@@ -1,9 +1,21 @@
 ---
+adr: "0005"
+title: "SandboxProvider: backend-agnostic container abstraction for coding agent sessions"
 status: accepted
-date: 2026-03-16
+created: 2026-03-16
+updated: 2026-12-27
+changelog:
+  - date: 2026-03-16
+    summary: Accepted.
+  - date: 2026-12-27
+    summary: Moved to the org ADR format; the decision is unchanged.
 ---
 
-# 0005 — SandboxProvider: backend-agnostic container abstraction for coding agent sessions
+# ADR 0005: SandboxProvider: backend-agnostic container abstraction for coding agent sessions
+
+## Status
+
+Accepted
 
 ## Context
 
@@ -94,7 +106,7 @@ orchestration layer (#73) is implemented — at that point, backends that suppor
 `runtime.default` expands to `z.enum(["local", "e2b", "docker"])`. A `runtime.docker` block is
 added for socket path, default image, and resource limits.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### Keep flat functions per backend
 

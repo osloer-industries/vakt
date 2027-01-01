@@ -1,9 +1,21 @@
 ---
+adr: "0002"
+title: "Model router: route completions between local and remote LLMs"
 status: accepted
-date: 2026-03-13
+created: 2026-03-13
+updated: 2026-12-27
+changelog:
+  - date: 2026-03-13
+    summary: Accepted.
+  - date: 2026-12-27
+    summary: Moved to the org ADR format; the decision is unchanged.
 ---
 
-# 0002 — Model router: route completions between local and remote LLMs
+# ADR 0002: Model router: route completions between local and remote LLMs
+
+## Status
+
+Accepted
 
 ## Context
 
@@ -62,7 +74,7 @@ existing AuditStore SQLite database alongside MCP tool call events.
 Token estimation is `Math.ceil(JSON.stringify(messages).length / 4)` — no tokenizer needed, accurate enough for routing,
 not for billing.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### LiteLLM
 

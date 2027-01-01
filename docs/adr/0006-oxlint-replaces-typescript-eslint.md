@@ -1,9 +1,21 @@
 ---
+adr: "0006"
+title: Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane
 status: proposed
-date: 2026-12-03
+created: 2026-12-03
+updated: 2026-12-27
+changelog:
+  - date: 2026-12-03
+    summary: Proposed.
+  - date: 2026-12-27
+    summary: Moved to the org ADR format; the decision is unchanged.
 ---
 
-# 0006 — Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane
+# ADR 0006: Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane
+
+## Status
+
+Proposed
 
 ## Context
 
@@ -29,7 +41,7 @@ per moved rule and for the SonarJS lane.
 
 The moved rules now also apply to tests and `scripts/`, which ESLint never linted.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### Option A: Keep ESLint at the root and alias TypeScript
 

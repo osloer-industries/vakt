@@ -1,9 +1,21 @@
 ---
+adr: "0001"
+title: Use ADR for architectural decisions
 status: accepted
-date: 2026-03-13
+created: 2026-03-13
+updated: 2026-12-27
+changelog:
+  - date: 2026-03-13
+    summary: Accepted.
+  - date: 2026-12-27
+    summary: Moved to the org ADR format and allowed edits with a changelog entry.
 ---
 
-# 0001 — Use ADR for architectural decisions
+# ADR 0001: Use ADR for architectural decisions
+
+## Status
+
+Accepted
 
 ## Context
 
@@ -18,13 +30,14 @@ survives team changes.
 ## Decision
 
 We will use Architecture Decision Records (ADRs) stored in `docs/adr/`, following a lightweight hybrid of Michael
-Nygard's format and MADR conventions. Each significant architectural decision gets one numbered Markdown file. Decisions
-are immutable — superseding a decision produces a new ADR, not an edit.
+Nygard's format and MADR conventions. Each significant architectural decision gets one numbered Markdown file.
+Reversing a decision produces a new ADR. Smaller edits add a `changelog` entry, as the
+[org ADR standard](https://github.com/osloer-industries/.github/blob/main/docs/adr/README.md) requires.
 
 "Significant" means: a decision that would be surprising or non-obvious to a new contributor, that involves real
 trade-offs between alternatives, or that would be costly to reverse.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### No formal process — rely on commit messages and PR descriptions
 

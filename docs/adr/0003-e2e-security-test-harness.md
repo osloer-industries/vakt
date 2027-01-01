@@ -1,9 +1,21 @@
 ---
+adr: "0003"
+title: End-to-end security test harness with real MCP protocol, OTel, and attack simulation
 status: accepted
-date: 2026-03-13
+created: 2026-03-13
+updated: 2026-12-27
+changelog:
+  - date: 2026-03-13
+    summary: Accepted.
+  - date: 2026-12-27
+    summary: Moved to the org ADR format; the decision is unchanged.
 ---
 
-# 0003 — End-to-end security test harness with real MCP protocol, OTel, and attack simulation
+# ADR 0003: End-to-end security test harness with real MCP protocol, OTel, and attack simulation
+
+## Status
+
+Accepted
 
 ## Context
 
@@ -78,7 +90,7 @@ A throwaway 4096-bit RSA key pair with no passphrase is generated once (`tests/f
 repository, and used solely for the `pass` backend test. The key has no access to any real system. A comment in the key
 generation script and the fixture directory README makes this explicit.
 
-## Alternatives Considered
+## Alternatives considered
 
 ### Use `/bin/cat` in Docker (extend existing bats approach)
 

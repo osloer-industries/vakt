@@ -1,53 +1,20 @@
 # Architecture Decision Records
 
-This directory contains Architecture Decision Records (ADRs) for vakt.
+Decisions that are costly to reverse, or that a new contributor would question, are recorded here.
 
-An ADR documents a significant architectural decision: the context that drove it, the decision made, the alternatives
-considered, and the consequences. ADRs are immutable logs — when a decision is reversed or superseded, a new ADR is
-added rather than editing the old one.
-
-## Format
-
-We use a lightweight hybrid of [Michael Nygard's
-format](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) and
-[MADR](https://adr.github.io/madr/).
-
-```text
-NNNN-kebab-case-title.md
-```
-
-Each ADR contains:
-
-| Section | Description |
-| --------- | ------------- |
-| **Title** | Short noun phrase — what was decided |
-| **Date** | YYYY-MM-DD of the decision |
-| **Status** | `Proposed` → `Accepted` → `Deprecated` / `Superseded by [NNNN](link)` |
-| **Context** | The forces at play — why a decision was needed |
-| **Decision** | What we chose and the core reasoning |
-| **Alternatives Considered** | Other options evaluated and why they were not chosen |
-| **Consequences** | What becomes easier, harder, or needs monitoring |
-
-## Statuses
-
-| Status | Meaning |
-| -------- | --------- |
-| `Proposed` | Under discussion, not yet in effect |
-| `Accepted` | Decision is in effect |
-| `Deprecated` | No longer relevant (e.g. feature removed) |
-| `Superseded by [NNNN](./NNNN-*.md)` | Replaced by a newer ADR — link to the replacement |
-
-## Creating a new ADR
-
-1. Copy `template.md` to the next number: `cp template.md 000N-your-title.md`
-2. Fill in all sections — leave none blank
-3. Set status to `Proposed`
-4. Open a PR; status moves to `Accepted` on merge
+The format, folder rules and the rule for external providers are the
+[org ADR standard](https://github.com/osloer-industries/.github/blob/main/docs/adr/README.md).
+Copy [TEMPLATE.md](TEMPLATE.md) to start a new record and add it to the index below.
 
 ## Index
 
-| #                                                                                        | Title                                                                       | Status   |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------- |
-| [0001](./0001-use-adr-for-architectural-decisions.md)                                    | Use ADR for architectural decisions                                         | Accepted |
-| [0002](./0002-model-router.md)                                                           | Model router: OpenAI-compatible local proxy for multi-backend LLM routing   | Accepted |
-| [0006](./0006-oxlint-replaces-typescript-eslint.md)                                      | Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane      | Proposed |
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-use-adr-for-architectural-decisions.md) | Use ADR for architectural decisions | Accepted |
+| [0002](0002-model-router.md) | Model router: route completions between local and remote LLMs | Accepted |
+| [0003](0003-e2e-security-test-harness.md) | End-to-end security test harness with real MCP protocol, OTel, and attack simulation | Accepted |
+| [0004](0004-cross-provider-permissions-layer.md) | Cross-provider tool permissions layer | Proposed |
+| [0005](0005-sandbox-provider.md) | SandboxProvider: backend-agnostic container abstraction for coding agent sessions | Accepted |
+| [0006](0006-oxlint-replaces-typescript-eslint.md) | Oxlint replaces typescript-eslint; SonarJS runs in a TypeScript 6 lane | Proposed |
+| [0008](0008-semantic-release-and-homebrew.md) | semantic-release instead of the org's release-please | Accepted |
+| [0009](0009-skill-safety-audit-and-allowed-tools.md) | Skill safety audit and `allowed-tools` frontmatter support | Proposed |
