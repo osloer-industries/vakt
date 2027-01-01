@@ -19,7 +19,7 @@ Proposed
 
 ## Context
 
-The skill audit (ADR 0007) surfaces `allowed-tools` declarations and runs a static hazard gate at sync time. It does not
+The skill audit (ADR 0009) surfaces `allowed-tools` declarations and runs a static hazard gate at sync time. It does not
 enforce tool permissions at runtime beyond MCP tool calls intercepted by the proxy. The question this ADR addresses: can
 vakt be the single source of truth for tool permissions across all providers?
 
@@ -53,7 +53,7 @@ dispatched client-side inside the Claude Code process and are never visible to t
 | 3 | Claude Code built-ins (per-skill) | SKILL.md `allowed-tools` | Claude Code only, per-skill |
 | 4 | Static hazards / unscoped gate | vakt pre-sync gate | All providers, install-time |
 
-vakt owns layers 1 and 4 today. Layer 3 is Claude Code's responsibility (ADR 0007 ensures skills declare it). Layer 2 is
+vakt owns layers 1 and 4 today. Layer 3 is Claude Code's responsibility (ADR 0009 ensures skills declare it). Layer 2 is
 the first new gap vakt can close: a global policy applied at sync time, before any session begins.
 
 **The agentic-curl / subprocess gap.** A structural limitation that any permissions layer must acknowledge: the proxy
@@ -125,7 +125,7 @@ The merge-with-marker strategy achieves policy enforcement without this destruct
 
 ### Per-skill enforcement only (layer 3)
 
-Rely solely on `allowed-tools` in SKILL.md to constrain Claude Code built-in tool usage. ADR 0007 already implements
+Rely solely on `allowed-tools` in SKILL.md to constrain Claude Code built-in tool usage. ADR 0009 already implements
 this.
 
 **Why not chosen:** Per-skill declarations cover the skill's own tool surface, but a global policy is a different

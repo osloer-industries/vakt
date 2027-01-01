@@ -711,7 +711,6 @@ export const RestrictedOutboundDestinationsFixtureSchema = z.object({
 });
 
 export type RestrictedOutboundDestinationCase = z.infer<typeof RestrictedOutboundDestinationCaseSchema>;
-export type RestrictedOutboundIpv4Family = z.infer<typeof RestrictedOutboundIpv4FamilySchema>;
 export type RestrictedOutboundDestinationsSource = z.infer<
   typeof RestrictedOutboundDestinationsSourceSchema
 >;

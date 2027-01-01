@@ -1,17 +1,19 @@
 ---
-adr: "0007"
+adr: "0009"
 title: Skill safety audit and `allowed-tools` frontmatter support
 status: proposed
 created: 2026-03-15
-updated: 2026-12-27
+updated: 2027-01-01
 changelog:
   - date: 2026-03-15
     summary: Proposed.
   - date: 2026-12-27
     summary: Renumbered from 0003, which was used twice, and moved to the org ADR format.
+  - date: 2027-01-01
+    summary: Renumbered to 0009 so ADR 0007 can record exact dependency versions (vakt #211).
 ---
 
-# ADR 0007: Skill safety audit and `allowed-tools` frontmatter support
+# ADR 0009: Skill safety audit and `allowed-tools` frontmatter support
 
 ## Status
 

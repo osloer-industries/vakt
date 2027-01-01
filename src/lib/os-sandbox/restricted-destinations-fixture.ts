@@ -58,5 +58,3 @@ export function loadRestrictedOutboundDestinationsFixture(): RestrictedOutboundD
   const source = RestrictedOutboundDestinationsSourceSchema.parse(raw);
   return expandRestrictedOutboundDestinationsSource(source);
 }
-
-export { fixturePath as restrictedOutboundDestinationsFixturePath };
