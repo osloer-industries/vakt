@@ -1,0 +1,12 @@
+{
+  "version": "1",
+  "default": "allow",
+  "registryPolicy": "allow-unverified",
+  "servers": {
+    "github": {
+      "tools": {
+        "deny": ["delete_repo"]
+      }
+    }
+  }
+}

@@ -11,6 +11,18 @@ version comment. Bump those refs via Dependabot `ci(deps)` pull requests (group 
 
 ## Workflows
 
+### Evals — Langfuse (`evals-langfuse.yml`)
+
+**Triggers:** Pull requests and pushes to `main`
+
+**Purpose:** Optional mirror of `evals/out/results.json` into Langfuse via
+`langfuse/experiment-action` (EU: `https://cloud.langfuse.com`). The deterministic gate is
+`bun run eval` / `eval:gate` in `ci.yml`; Langfuse never blocks merge unless opted in.
+
+**Opt-in:** Repository variable `LANGFUSE_EVALS_ENABLED=true` plus `LANGFUSE_PUBLIC_KEY` and
+`LANGFUSE_SECRET_KEY`. When disabled, on a fork PR, or on Dependabot, the job prints
+`::notice::` and exits 0 (never `skipped`).
+
 ### CI (`ci.yml`)
 
 **Triggers:** Push to `main`, pull requests, `merge_group` (`checks_requested` for merge queue), weekly CodeQL schedule

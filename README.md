@@ -11,11 +11,13 @@
 
 > One config. All your AI coding tools. Zero credentials on disk.
 
-[![CI](https://github.com/tn819/vakt/actions/workflows/ci.yml/badge.svg)](https://github.com/tn819/vakt/actions/workflows/ci.yml)
+[![CI](https://github.com/osloer-industries/vakt/actions/workflows/ci.yml/badge.svg)](https://github.com/osloer-industries/vakt/actions/workflows/ci.yml)
+[![Evals (Langfuse)](https://github.com/osloer-industries/vakt/actions/workflows/evals-langfuse.yml/badge.svg)](https://github.com/osloer-industries/vakt/actions/workflows/evals-langfuse.yml)
+[![Known-bad recall](https://img.shields.io/badge/dynamic/json?url=https://github.com/osloer-industries/vakt/releases/latest/download/evals-summary.json&query=$.known_bad_recall&label=known-bad%20recall)](https://github.com/osloer-industries/vakt/releases/latest)
 [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=tn819_agentctl&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=tn819_agentctl)
 [![Quality
 Gate](https://sonarcloud.io/api/project_badges/measure?project=tn819_agentctl&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=tn819_agentctl)
-[![Release](https://img.shields.io/github/v/release/tn819/vakt?label=release&color=22c55e)](https://github.com/tn819/vakt/releases)
+[![Release](https://img.shields.io/github/v/release/osloer-industries/vakt?label=release&color=22c55e)](https://github.com/osloer-industries/vakt/releases)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/runtime-Bun-fbf0df?logo=bun&logoColor=black)](https://bun.sh/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)

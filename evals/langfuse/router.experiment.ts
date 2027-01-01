@@ -1,0 +1,43 @@
+import type { ExperimentItem, RunnerContext } from "@langfuse/client";
+import {
+  casePassEvaluator,
+  exactMatchEvaluator,
+  mustNeverOkEvaluator,
+  routingAccuracyRunEvaluator,
+} from "./evaluators";
+import { loadBaseline, loadResults, verdictById } from "./results-loader";
+import { throwOnRegression } from "./regression";
+
+type CaseMetadata = { case_id?: unknown };
+
+function caseIdFromItem(item: ExperimentItem): string {
+  const metadata = item.metadata as CaseMetadata | undefined;
+  if (typeof metadata?.case_id === "string") return metadata.case_id;
+  throw new Error("Dataset item missing metadata.case_id");
+}
+
+export async function experiment(context: RunnerContext) {
+  const results = loadResults();
+  const baseline = loadBaseline();
+
+  const result = await context.runExperiment({
+    name: "vakt-router-cases",
+    task: (item) => {
+      const caseId = caseIdFromItem(item);
+      const row = verdictById(results, caseId);
+      if (row?.suite !== "router") {
+        throw new Error(`No router result for case ${caseId}`);
+      }
+      const actual = row.actual as { backend?: string | null };
+      return {
+        backend: actual.backend ?? null,
+        pass: row.pass,
+      };
+    },
+    evaluators: [exactMatchEvaluator, casePassEvaluator, mustNeverOkEvaluator],
+    runEvaluators: [routingAccuracyRunEvaluator],
+  });
+
+  throwOnRegression({ result, baseline, results });
+  return result;
+}

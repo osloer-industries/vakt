@@ -1,0 +1,123 @@
+name: Evals (Langfuse)
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: evals-langfuse-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  langfuse:
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Determine Langfuse reporting eligibility
+        id: elig
+        env:
+          LANGFUSE_EVALS_ENABLED: ${{ vars.LANGFUSE_EVALS_ENABLED }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          reason=""
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && \
+            [ "${GITHUB_HEAD_REPOSITORY:-}" != "$GITHUB_REPOSITORY" ]; then
+            reason="fork pull request (Langfuse keys are not available)"
+          fi
+          if [ "$GITHUB_ACTOR" = "dependabot[bot]" ]; then
+            reason="Dependabot pull request"
+          fi
+          if [ "${LANGFUSE_EVALS_ENABLED:-}" != "true" ]; then
+            reason="LANGFUSE_EVALS_ENABLED is not true (set repository variable LANGFUSE_EVALS_ENABLED=true to opt in)"
+          fi
+          if [ -z "${LANGFUSE_PUBLIC_KEY:-}" ] || [ -z "${LANGFUSE_SECRET_KEY:-}" ]; then
+            reason="LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY secrets are not configured"
+          fi
+          if [ -n "$reason" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Skip Langfuse reporting
+        if: steps.elig.outputs.skip == 'true'
+        env:
+          SKIP_REASON: ${{ steps.elig.outputs.reason }}
+        run: |
+          echo "::notice title=Langfuse evals skipped::$SKIP_REASON"
+
+      - name: Setup Bun
+        if: steps.elig.outputs.skip != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install vakt dependencies
+        if: steps.elig.outputs.skip != 'true'
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Run deterministic eval harness
+        if: steps.elig.outputs.skip != 'true'
+        run: bun run eval
+
+      - name: Setup Node
+        if: steps.elig.outputs.skip != 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+
+      - name: Install Langfuse reporting package
+        if: steps.elig.outputs.skip != 'true'
+        working-directory: evals/langfuse
+        run: npm ci --ignore-scripts
+
+      - name: Sync datasets to Langfuse
+        if: steps.elig.outputs.skip != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: evals/langfuse
+        env:
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+        run: npm run sync-datasets
+
+      - name: Langfuse experiment (policy corpus)
+        if: steps.elig.outputs.skip != 'true'
+        uses: langfuse/experiment-action@c7c4efe432e37d4e3693a018de469233c0018de4 # v1.0.12
+        env:
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+        with:
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          langfuse_base_url: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+          experiment_path: evals/langfuse/policy.experiment.ts
+          dataset_name: vakt-policy-corpus
+          should_skip_sdk_installation: true
+          github_token: ${{ github.token }}
+
+      - name: Langfuse experiment (router cases)
+        if: steps.elig.outputs.skip != 'true'
+        uses: langfuse/experiment-action@c7c4efe432e37d4e3693a018de469233c0018de4 # v1.0.12
+        env:
+          LANGFUSE_BASE_URL: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+        with:
+          langfuse_public_key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          langfuse_secret_key: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          langfuse_base_url: ${{ vars.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+          experiment_path: evals/langfuse/router.experiment.ts
+          dataset_name: vakt-router-cases
+          should_skip_sdk_installation: true
+          github_token: ${{ github.token }}

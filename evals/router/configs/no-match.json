@@ -1,0 +1,9 @@
+{
+  "port": 4000,
+  "backends": {
+    "local": { "url": "http://127.0.0.1:8000" }
+  },
+  "rules": [
+    { "if": { "promptTokens": { "gt": 1000000 } }, "use": "local" }
+  ]
+}

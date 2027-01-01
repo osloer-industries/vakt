@@ -8,6 +8,7 @@
     "docs/**/*.md",
     "skills/**/*.md",
     "tests/**/*.md",
+    "evals/**/*.md",
     ".github/**/*.md"
   ]
 }
