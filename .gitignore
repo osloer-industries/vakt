@@ -56,6 +56,9 @@ scripts/gate-self-*/
 *.log
 *.bak
 
+# Local tool caches (e.g. shellcheck download from CI scripts)
+.cache/
+
 # Build artifacts
 dist/
 build/
