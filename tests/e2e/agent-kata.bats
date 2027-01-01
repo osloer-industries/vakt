@@ -83,7 +83,7 @@ teardown() {
   if [ "$status" -ne 0 ]; then
     skip "kata-qemu RuntimeClass not found"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   run vakt agent start --provider kata
   [ "$status" -eq 0 ]
@@ -91,11 +91,8 @@ teardown() {
 }
 
 @test "agent exec: runs command in Kata pod" {
-  skip_if_missing kubectl
-
-  run kubectl get runtimeclass kata-qemu 2>/dev/null
-  if [ "$status" -ne 0 ]; then skip "kata-qemu RuntimeClass not found"; fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_kata_runtime_class
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider kata --format id)
@@ -108,11 +105,8 @@ teardown() {
 }
 
 @test "agent destroy: Kata pod is removed after session ends" {
-  skip_if_missing kubectl
-
-  run kubectl get runtimeclass kata-qemu 2>/dev/null
-  if [ "$status" -ne 0 ]; then skip "kata-qemu RuntimeClass not found"; fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_kata_runtime_class
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider kata --format id)

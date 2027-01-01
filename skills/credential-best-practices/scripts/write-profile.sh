@@ -13,17 +13,6 @@ ROTATION_DAYS="${ROTATION_DAYS:-90}"
 CREDENTIAL_NAMES="${CREDENTIAL_NAMES:-}"
 OUTPUT="$HOME/.agents/credential-profile.json"
 
-# Auto-detect store if not specified
-if [[ -z "$STORE" ]]; then
-  if command -v security >/dev/null 2>&1 && [[ "$(uname)" = "Darwin" ]]; then
-    STORE="keychain"
-  elif command -v pass >/dev/null 2>&1; then
-    STORE="pass"
-  else
-    STORE="env"
-  fi
-fi
-
 # Parse optional arguments
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -34,6 +23,16 @@ while [[ $# -gt 0 ]]; do
     *) shift ;;
   esac
 done
+
+if [[ -z "$STORE" ]]; then
+  if command -v security >/dev/null 2>&1 && [[ "$(uname)" = "Darwin" ]]; then
+    STORE="keychain"
+  elif command -v pass >/dev/null 2>&1; then
+    STORE="pass"
+  else
+    STORE="env"
+  fi
+fi
 
 # Build credentials JSON array from space-separated names
 CREDS_JSON="["

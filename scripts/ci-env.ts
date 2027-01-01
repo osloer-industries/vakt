@@ -37,6 +37,7 @@ export function ciExecFile(
 }
 
 const BIN_CANDIDATES: Record<string, string[]> = {
+  node: ["/exec-daemon/node", "/usr/bin/node", "/usr/local/bin/node"],
   bash: ["/bin/bash", "/usr/bin/bash"],
   python3: ["/usr/bin/python3", "/bin/python3"],
   chmod: ["/bin/chmod", "/usr/bin/chmod"],

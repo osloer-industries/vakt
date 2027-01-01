@@ -7,6 +7,7 @@ import {
   type PolicyResult,
   type PolicyServerRules,
   type SandboxRules,
+  type ToolPermission,
 } from "./schemas";
 
 export function loadPolicy(): Policy | null {
@@ -214,6 +215,33 @@ function denyToolHit(
   return denied ? { result: "deny", matchedRule: `${rulePrefix}.tools.deny["${denied}"]` } : null;
 }
 
+function permissionMatchesTool(permission: ToolPermission, toolName: string): boolean {
+  if (permission.tool === toolName) return true;
+  return globToRegex(permission.tool).test(toolName);
+}
+
+function denyAgentToolHit(
+  permissions: ToolPermission[] | undefined,
+  toolName: string,
+): CheckResult | null {
+  if (!permissions) return null;
+  const denied = permissions.find((p) => permissionMatchesTool(p, toolName));
+  return denied
+    ? { result: "deny", matchedRule: `tools.deny["${denied.tool}"]` }
+    : null;
+}
+
+function allowAgentToolHit(
+  permissions: ToolPermission[] | undefined,
+  toolName: string,
+): CheckResult | null {
+  if (!permissions) return null;
+  const allowed = permissions.find((p) => permissionMatchesTool(p, toolName));
+  return allowed
+    ? { result: "allow", matchedRule: `tools.allow["${allowed.tool}"]` }
+    : null;
+}
+
 function allowToolHit(
   tools: ToolRules | undefined,
   toolName: string,
@@ -247,18 +275,31 @@ function allowPathHit(
 export class PolicyEngine {
   constructor(private readonly policy: Policy) {}
 
-  checkTool(serverName: string, toolName: string): CheckResult {
+  private scopedServerRules(serverName: string): Array<[PolicyServerRules | undefined, string]> {
     const specific = this.policy.servers?.[serverName];
     const wildcard = this.policy.servers?.["*"];
-    const scoped: Array<[PolicyServerRules | undefined, string]> = [
+    return [
       [specific, `servers.${serverName}`],
       [wildcard, `servers["*"]`],
     ];
-    for (const [rules, prefix] of scoped) {
+  }
+
+  /** Claude Code / agent tool permissions from `policy.tools` (not MCP server tools). */
+  checkAgentTool(toolName: string): CheckResult {
+    const tools = this.policy.tools;
+    const denyHit = denyAgentToolHit(tools?.deny, toolName);
+    if (denyHit) return denyHit;
+    const allowHit = allowAgentToolHit(tools?.allow, toolName);
+    if (allowHit) return allowHit;
+    return { result: this.policy.default, matchedRule: `default["${this.policy.default}"]` };
+  }
+
+  checkTool(serverName: string, toolName: string): CheckResult {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = denyToolHit(rules?.tools, toolName, prefix);
       if (hit) return hit;
     }
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = allowToolHit(rules?.tools, toolName, prefix);
       if (hit) return hit;
     }
@@ -266,17 +307,11 @@ export class PolicyEngine {
   }
 
   checkPath(serverName: string, filePath: string): CheckResult {
-    const specific = this.policy.servers?.[serverName];
-    const wildcard = this.policy.servers?.["*"];
-    const scoped: Array<[PolicyServerRules | undefined, string]> = [
-      [specific, `servers.${serverName}`],
-      [wildcard, `servers["*"]`],
-    ];
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = denyPathHit(rules?.paths, filePath, prefix);
       if (hit) return hit;
     }
-    for (const [rules, prefix] of scoped) {
+    for (const [rules, prefix] of this.scopedServerRules(serverName)) {
       const hit = allowPathHit(rules?.paths, filePath, prefix);
       if (hit) return hit;
     }

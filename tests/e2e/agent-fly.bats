@@ -74,7 +74,7 @@ teardown() {
   if [[ -z "${FLY_API_TOKEN:-}" ]]; then
     skip "FLY_API_TOKEN not set"
   fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   set_test_secret FLY_API_TOKEN "$FLY_API_TOKEN"
   vakt config set runtime.fly.api_token secret:FLY_API_TOKEN
@@ -87,7 +87,7 @@ teardown() {
 
 @test "agent exec: runs command in Fly Machine" {
   if [[ -z "${FLY_API_TOKEN:-}" ]]; then skip "FLY_API_TOKEN not set"; fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider fly --format id)
@@ -101,7 +101,7 @@ teardown() {
 
 @test "agent destroy: Fly Machine is stopped and removed" {
   if [[ -z "${FLY_API_TOKEN:-}" ]]; then skip "FLY_API_TOKEN not set"; fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_if_agent_command_not_implemented
 
   local session_id
   session_id=$(vakt agent start --provider fly --format id)

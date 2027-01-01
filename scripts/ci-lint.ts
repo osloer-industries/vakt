@@ -43,9 +43,13 @@ ciExecFile(BunBin, ["x", "oxlint", "-c", ".oxlintrc.json", "src", "scripts", "te
 // SonarJS lane on TypeScript 6 (docs/adr/0006); installed separately from the root.
 ciExecFile(NodeBin, sonarjsEslintArgs([]), { pathPrefix: toolPathPrefix });
 
+ciExecFile(BunBin, ["run", "lint:deps"], {
+  pathPrefix: toolPathPrefix,
+});
+
 runCountSuppressionsCli(import.meta.url, []);
 
-ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/update-formula.test.ts"], {
+ciExecFile(BunBin, ["test", "scripts/gate-self.test.ts", "scripts/lint-deps.test.ts", "scripts/update-formula.test.ts"], {
   pathPrefix: toolPathPrefix,
 });
 
@@ -54,5 +58,9 @@ ciExecFile(BunBin, ["run", "lint:md"], {
 });
 
 ciExecFile(BunBin, ["run", "lint:md-links"], {
+  pathPrefix: toolPathPrefix,
+});
+
+ciExecFile(BunBin, ["run", "lint:dup"], {
   pathPrefix: toolPathPrefix,
 });

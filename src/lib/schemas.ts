@@ -574,6 +574,39 @@ export type SandboxViolationRow = z.infer<typeof SandboxViolationRowSchema>;
 export type SandboxSessionRow = z.infer<typeof SandboxSessionRowSchema>;
 export type RoutingEventRow = z.infer<typeof RoutingEventRowSchema>;
 
+// ── RTK (token compression) ───────────────────────────────────────────────────
+
+export interface RtkRunProcessOptions {
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+  stdin?: string;
+}
+
+export interface RtkRunProcessResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+}
+
+export interface RtkWrapOptions {
+  command: string;
+  args?: string[];
+  cwd?: string;
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+export interface RtkWrapResult extends RtkRunProcessResult {
+  tokenSavings?: number;
+}
+
+export interface AuditExportCommandOptions {
+  since?: string;
+  limit?: string;
+  compressRtk?: boolean;
+}
+
 // ── Daemon IPC ────────────────────────────────────────────────────────────────
 
 export const DaemonCmdSchema = z.discriminatedUnion("type", [
@@ -711,7 +744,6 @@ export const RestrictedOutboundDestinationsFixtureSchema = z.object({
 });
 
 export type RestrictedOutboundDestinationCase = z.infer<typeof RestrictedOutboundDestinationCaseSchema>;
-export type RestrictedOutboundIpv4Family = z.infer<typeof RestrictedOutboundIpv4FamilySchema>;
 export type RestrictedOutboundDestinationsSource = z.infer<
   typeof RestrictedOutboundDestinationsSourceSchema
 >;

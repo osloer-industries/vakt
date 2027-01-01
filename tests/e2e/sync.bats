@@ -434,17 +434,7 @@ SKILLEOF
   run vakt add-skill "$skill_src/my-git-skill" --global
   [ "$status" -eq 0 ]
 
-  # Push an upstream change from a second clone so the skill's local clone is behind
-  local upstream_clone
-  upstream_clone="$(mktemp -d)"
-  git -c init.defaultBranch=main clone "$upstream" "$upstream_clone"
-  git -C "$upstream_clone" config user.email "test@test.com"
-  git -C "$upstream_clone" config user.name "Test"
-  echo "upstream change" >> "$upstream_clone/SKILL.md"
-  git -C "$upstream_clone" add SKILL.md
-  git -C "$upstream_clone" commit -m "upstream update"
-  git -C "$upstream_clone" push origin main
-  rm -rf "$upstream_clone"
+  push_skill_upstream_change "$upstream" "upstream update"
 
   # sync with update accepted
   run bash -c "unset GIT_DIR GIT_WORK_TREE; echo 'y' | '$VAKT' sync --skills-only --force"
@@ -473,17 +463,7 @@ SKILLEOF
   run vakt add-skill "$skill_src/no-update-skill" --global
   [ "$status" -eq 0 ]
 
-  # Push an upstream change from a second clone so the skill's local clone is behind
-  local upstream_clone
-  upstream_clone="$(mktemp -d)"
-  git -c init.defaultBranch=main clone "$upstream" "$upstream_clone"
-  git -C "$upstream_clone" config user.email "test@test.com"
-  git -C "$upstream_clone" config user.name "Test"
-  echo "upstream change" >> "$upstream_clone/SKILL.md"
-  git -C "$upstream_clone" add SKILL.md
-  git -C "$upstream_clone" commit -m "update"
-  git -C "$upstream_clone" push origin main
-  rm -rf "$upstream_clone"
+  push_skill_upstream_change "$upstream" "update"
 
   run vakt sync --skills-only --no-update-skills --force
   [ "$status" -eq 0 ]
@@ -512,17 +492,7 @@ SKILLEOF
   run vakt add-skill "$skill_src/dry-run-skill" --global
   [ "$status" -eq 0 ]
 
-  # Push an upstream change from a second clone so the skill's local clone is behind
-  local upstream_clone
-  upstream_clone="$(mktemp -d)"
-  git -c init.defaultBranch=main clone "$upstream" "$upstream_clone"
-  git -C "$upstream_clone" config user.email "test@test.com"
-  git -C "$upstream_clone" config user.name "Test"
-  echo "upstream change" >> "$upstream_clone/SKILL.md"
-  git -C "$upstream_clone" add SKILL.md
-  git -C "$upstream_clone" commit -m "update"
-  git -C "$upstream_clone" push origin main
-  rm -rf "$upstream_clone"
+  push_skill_upstream_change "$upstream" "update"
 
   run vakt sync --skills-only --dry-run
   [ "$status" -eq 0 ]

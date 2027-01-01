@@ -26,7 +26,7 @@ bun build src/index.ts --compile --outfile dist/vakt  # single binary
 bun test tests/unit/                                  # unit tests
 bats tests/e2e/                                       # e2e tests
 bun test tests/unit/ && bats tests/e2e/               # full suite
-bun run lint:md && bun run lint:md-links
+bun run lint:md && bun run lint:md-links && bun run lint:dup
 bun run ci:build && bun run ci:lint && bun run ci:test && bun run ci:security
 ```
 
@@ -138,7 +138,7 @@ Update this table when adding or shipping commands.
 | Import | `vakt import-from-everywhere` | `commands/import.ts` |
 | Upgrade | `vakt upgrade` | `commands/upgrade.ts` |
 | Registry search | `vakt search <query>` | `commands/search.ts`, `lib/registry.ts` |
-| Audit log | `vakt audit [show\|export]` | `commands/audit.ts`, `lib/audit.ts` |
+| Audit log | `vakt audit [show\|export\|skills]`; export supports `--compress-rtk` (RTK or line dedup fallback) | `commands/audit.ts`, `lib/audit.ts`, `lib/rtk.ts` |
 | OTel | automatic | `lib/otel.ts` |
 | MCP proxy | `vakt proxy <name>` | `commands/proxy.ts`, `lib/policy.ts` |
 | Daemon | `vakt daemon [start\|stop\|status]` | `commands/daemon.ts`, `daemon/` |

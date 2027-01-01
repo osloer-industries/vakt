@@ -102,10 +102,7 @@ teardown() {
 # ── Agent lifecycle (requires Coder deployment) ───────────────────────────────
 
 @test "agent start: creates or re-attaches Coder workspace and returns session id" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   set_test_secret CODER_URL   "$CODER_URL"
   set_test_secret CODER_TOKEN "$CODER_TOKEN"
@@ -120,10 +117,7 @@ teardown() {
 }
 
 @test "agent start: re-attaches existing stopped workspace (idempotent)" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   # Start, stop, start again — should re-attach, not create a second workspace
   local session1 session2
@@ -137,10 +131,7 @@ teardown() {
 }
 
 @test "agent exec: runs command in Coder workspace" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider coder --format id)
@@ -153,10 +144,7 @@ teardown() {
 }
 
 @test "agent exec: workspace state persists across exec calls" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider coder --format id)
@@ -172,10 +160,7 @@ teardown() {
 }
 
 @test "agent destroy --stop-only: workspace is stopped but not deleted" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider coder --format id)
@@ -191,10 +176,7 @@ teardown() {
 }
 
 @test "agent destroy: workspace is fully deleted" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider coder --format id)
@@ -209,10 +191,7 @@ teardown() {
 }
 
 @test "agent audit: Coder tool calls recorded in audit.db" {
-  if [[ -z "${CODER_URL:-}" ]] || [[ -z "${CODER_TOKEN:-}" ]]; then
-    skip "CODER_URL / CODER_TOKEN not set"
-  fi
-  skip "vakt agent command not yet implemented — see issue #62"
+  skip_unless_coder_agent_e2e
 
   local session_id
   session_id=$(vakt agent start --provider coder --format id)

@@ -24,45 +24,22 @@ teardown() { teardown_test_env; }
 }
 
 @test "route --test with config shows routing decision" {
-  # Create config with modelRouter
-  cat > "$AGENTS_DIR/config.json" << 'EOF'
-{
-  "modelRouter": {
-    "port": 4000,
-    "backends": {
-      "local": { "url": "http://localhost:8000" },
-      "remote": { "url": "https://api.example.com" }
-    },
-    "rules": [
+  write_model_router_config '[
       { "if": { "promptTokens": { "gt": 1000 } }, "use": "remote" },
       { "use": "local" }
-    ]
-  }
-}
-EOF
-  
+    ]'
+
   run vakt route --test --tokens 500
   [ "$status" -eq 0 ]
   [[ "$output" == *"Routed to:"* ]] || [[ "$output" == *"local"* ]]
 }
 
 @test "route --test respects token threshold" {
-  cat > "$AGENTS_DIR/config.json" << 'EOF'
-{
-  "modelRouter": {
-    "port": 4000,
-    "backends": {
-      "local": { "url": "http://localhost:8000" },
-      "remote": { "url": "https://api.example.com" }
-    },
-    "rules": [
+  write_model_router_config '[
       { "if": { "promptTokens": { "gt": 1000 } }, "use": "remote" },
       { "use": "local" }
-    ]
-  }
-}
-EOF
-  
+    ]'
+
   run vakt route --test --tokens 1500
   [ "$status" -eq 0 ]
   [[ "$output" == *"remote"* ]]
