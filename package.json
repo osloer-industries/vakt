@@ -22,6 +22,7 @@
     "lint:md-links": "markdown-link-check-repo --config .markdown-link-check.json",
     "lint:adr": "bun run scripts/check-adrs.ts",
     "check:tool-enum": "bun run scripts/check-tool-enum.ts",
+    "check:exact-deps": "bun run scripts/check-exact-deps.ts",
     "ci:build": "node --experimental-strip-types scripts/ci-build.ts",
     "ci:lint": "node --experimental-strip-types scripts/ci-lint.ts",
     "ci:test": "node --experimental-strip-types scripts/ci-test.ts",
@@ -33,24 +34,24 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.3.0",
-    "@commitlint/config-conventional": "^21.3.0",
-    "@semantic-release/changelog": "^8.0.0",
-    "@semantic-release/exec": "^8.0.1",
-    "@semantic-release/git": "^12.0.0",
-    "@semantic-release/github": "^13.0.2",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@semantic-release/changelog": "8.0.0",
+    "@semantic-release/exec": "8.0.1",
+    "@semantic-release/git": "12.0.0",
+    "@semantic-release/github": "13.0.2",
     "@stryker-mutator/bun-runner": "npm:@hughescr/stryker-bun-runner@1.6.0",
     "@stryker-mutator/core": "10.2.0",
-    "@types/bun": "^1.5.0",
-    "conventional-changelog-conventionalcommits": "^10.4.3",
-    "husky": "^9.0.0",
-    "knip": "^6.57.0",
+    "@types/bun": "1.5.0",
+    "conventional-changelog-conventionalcommits": "10.4.3",
+    "husky": "9.1.7",
+    "knip": "6.57.0",
     "@osloer-industries/markdown-link-check": "github:osloer-industries/markdown-link-check#v4.0.0-osloer.1",
     "markdownlint-cli2": "0.25.0",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
-    "semantic-release": "^26.0.3",
-    "typescript": "^7.1.2"
+    "semantic-release": "26.0.3",
+    "typescript": "7.1.2"
   },
   "repository": {
     "type": "git",
@@ -64,11 +65,11 @@
     "zod": "4.6.7"
   },
   "dependencies": {
-    "@opentelemetry/api": "^1.10.0",
-    "@opentelemetry/exporter-trace-otlp-grpc": "^0.303.0",
-    "@opentelemetry/sdk-node": "^0.303.0",
-    "commander": "^15.1.0",
-    "smol-toml": "^1.9.1",
-    "zod": "^4.6.7"
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/exporter-trace-otlp-grpc": "0.303.0",
+    "@opentelemetry/sdk-node": "0.303.0",
+    "commander": "15.1.0",
+    "smol-toml": "1.9.1",
+    "zod": "4.6.7"
   }
 }
