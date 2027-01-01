@@ -5,7 +5,7 @@
  *
  * Usage: bun run scripts/check-exact-deps.ts
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
@@ -20,6 +20,8 @@ const PackageJsonDepsSchema = z.object({
   optionalDependencies: z.record(z.string(), z.string()).optional(),
   peerDependencies: z.record(z.string(), z.string()).optional(),
 });
+
+const FROZEN_INSTALL_SCAN_ROOTS = [".github/workflows", "tests/docker"] as const;
 
 function isProtocolPinned(trimmed: string): boolean {
   return (
@@ -67,62 +69,51 @@ export function isRangeSpecifier(version: string): boolean {
 }
 
 function findPackageJsonFiles(dir: string, acc: string[]): void {
-  let entries: string[];
+  let entries;
   try {
-    entries = readdirSync(dir);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
-  for (const name of entries) {
-    if (name === "node_modules" || name === ".git") {
+  for (const dirent of entries) {
+    if (dirent.name === "node_modules" || dirent.name === ".git") {
       continue;
     }
-    const full = join(dir, name);
-    let st;
-    try {
-      st = statSync(full);
-    } catch {
-      continue;
-    }
-    if (st.isDirectory()) {
+    const full = join(dir, dirent.name);
+    if (dirent.isDirectory()) {
       findPackageJsonFiles(full, acc);
       continue;
     }
-    if (name === "package.json") {
+    if (dirent.isFile() && dirent.name === "package.json") {
       acc.push(full);
     }
   }
 }
 
-let errors = 0;
-
-function fail(msg: string): void {
-  process.stderr.write(`  ✗  ${msg}\n`);
-  errors += 1;
+/** Collect package.json paths under repo root (including root package.json). */
+export function collectPackageJsonPaths(repoRoot: string): string[] {
+  const paths = [join(repoRoot, "package.json")];
+  findPackageJsonFiles(join(repoRoot, "packages"), paths);
+  findPackageJsonFiles(join(repoRoot, "tests"), paths);
+  return [...new Set(paths)];
 }
 
-const packageFiles = [join(REPO_ROOT, "package.json")];
-findPackageJsonFiles(join(REPO_ROOT, "packages"), packageFiles);
-findPackageJsonFiles(join(REPO_ROOT, "tests"), packageFiles);
-
-const seen = new Set<string>();
-for (const file of packageFiles) {
-  if (seen.has(file)) {
-    continue;
-  }
-  seen.add(file);
-  const rel = relative(REPO_ROOT, file);
+/** Validate dependency version fields in one package.json document. */
+export function checkPackageJsonDepVersions(relPath: string, content: string): string[] {
+  const messages: string[] = [];
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
+    raw = JSON.parse(content);
   } catch {
-    fail(`${rel}: invalid JSON`);
-    continue;
+    messages.push(`${relPath}: invalid JSON`);
+    return messages;
   }
   const parsed = PackageJsonDepsSchema.safeParse(raw);
   if (!parsed.success) {
-    fail(`${rel}: invalid package.json shape (${parsed.error.issues[0]?.message ?? "parse error"})`);
-    continue;
+    messages.push(
+      `${relPath}: invalid package.json shape (${parsed.error.issues[0]?.message ?? "parse error"})`,
+    );
+    return messages;
   }
   const pkg = parsed.data;
   for (const field of DEP_FIELDS) {
@@ -132,21 +123,16 @@ for (const file of packageFiles) {
     }
     for (const [name, version] of Object.entries(deps)) {
       if (isRangeSpecifier(version)) {
-        fail(`${rel}: ${field}.${name} uses range specifier "${version}"`);
+        messages.push(`${relPath}: ${field}.${name} uses range specifier "${version}"`);
       }
     }
   }
+  return messages;
 }
 
-const frozenInstallScanRoots = [
-  join(REPO_ROOT, ".github", "workflows"),
-  join(REPO_ROOT, "tests", "docker"),
-];
-const packageJsonPath = join(REPO_ROOT, "package.json");
-const packageJsonText = readFileSync(packageJsonPath, "utf8");
-
-function scanFileForUnfrozenBunInstall(filePath: string, content: string): void {
-  const rel = relative(REPO_ROOT, filePath);
+/** Flag `bun install` lines that omit `--frozen-lockfile` in one file's text. */
+export function checkFrozenBunInstallLines(relPath: string, content: string): string[] {
+  const messages: string[] = [];
   for (const line of content.split("\n")) {
     if (!line.includes("bun install")) {
       continue;
@@ -154,31 +140,83 @@ function scanFileForUnfrozenBunInstall(filePath: string, content: string): void 
     if (line.includes("--frozen-lockfile")) {
       continue;
     }
-    fail(`${rel}: bun install must use --frozen-lockfile (${line.trim()})`);
+    messages.push(`${relPath}: bun install must use --frozen-lockfile (${line.trim()})`);
   }
+  return messages;
 }
 
-for (const root of frozenInstallScanRoots) {
-  let entries: string[];
+function listRegularFilesInDir(dir: string): string[] {
+  let entries;
   try {
-    entries = readdirSync(root);
+    entries = readdirSync(dir, { withFileTypes: true });
   } catch {
-    continue;
+    return [];
   }
-  for (const name of entries) {
-    const full = join(root, name);
-    if (!statSync(full).isFile()) {
+  const files: string[] = [];
+  for (const dirent of entries) {
+    if (dirent.isFile()) {
+      files.push(join(dir, dirent.name));
+    }
+  }
+  return files;
+}
+
+/** Run all exact-deps checks; returns human-readable issue messages. */
+export function runExactDepsCheck(repoRoot: string): string[] {
+  const messages: string[] = [];
+  const seen = new Set<string>();
+
+  for (const file of collectPackageJsonPaths(repoRoot)) {
+    if (seen.has(file)) {
       continue;
     }
-    scanFileForUnfrozenBunInstall(full, readFileSync(full, "utf8"));
+    seen.add(file);
+    const rel = relative(repoRoot, file);
+    let content: string;
+    try {
+      content = readFileSync(file, "utf8");
+    } catch {
+      messages.push(`${rel}: could not read package.json`);
+      continue;
+    }
+    messages.push(...checkPackageJsonDepVersions(rel, content));
+    if (file === join(repoRoot, "package.json")) {
+      messages.push(...checkFrozenBunInstallLines(rel, content));
+    }
   }
+
+  for (const scanRoot of FROZEN_INSTALL_SCAN_ROOTS) {
+    const absoluteRoot = join(repoRoot, scanRoot);
+    for (const file of listRegularFilesInDir(absoluteRoot)) {
+      const rel = relative(repoRoot, file);
+      let content: string;
+      try {
+        content = readFileSync(file, "utf8");
+      } catch {
+        messages.push(`${rel}: could not read file for frozen-lockfile scan`);
+        continue;
+      }
+      messages.push(...checkFrozenBunInstallLines(rel, content));
+    }
+  }
+
+  return messages;
 }
 
-scanFileForUnfrozenBunInstall(packageJsonPath, packageJsonText);
-
-if (errors > 0) {
-  process.stderr.write(`check-exact-deps: ${errors} problem(s)\n`);
-  process.exit(1);
+function main(): void {
+  const messages = runExactDepsCheck(REPO_ROOT);
+  if (messages.length > 0) {
+    for (const msg of messages) {
+      process.stderr.write(`  ✗  ${msg}\n`);
+    }
+    process.stderr.write(`check-exact-deps: ${messages.length} problem(s)\n`);
+    process.exit(1);
+  }
+  process.stdout.write(
+    "✓ package.json files use exact dependency versions; install paths use frozen lockfile\n",
+  );
 }
 
-process.stdout.write("✓ package.json files use exact dependency versions; install paths use frozen lockfile\n");
+if (import.meta.main) {
+  main();
+}
